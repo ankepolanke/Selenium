@@ -1,0 +1,111 @@
+% Raport z testów, Projekt 1: Selenium (LubeLogger 1.7.5).
+% Kompilacja: pdfLaTeX (Overleaf: Menu -> Compiler -> pdfLaTeX), dwa przebiegi dla spisu treści.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish,shorthands=off]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,top=2.3cm,bottom=2.4cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{array,booktabs,multirow,tabularx,longtable,xltabular}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,decorations.pathreplacing}
+\usepackage{fancyhdr}
+\usepackage{newunicodechar}
+\usepackage[hidelinks]{hyperref}
+
+% Znaki spoza zakresu inputenc (tekst raportu i tabele).
+% → i ← są już zdefiniowane w inputenc; nadpisanie bez ostrzeżenia newunicodechar.
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{●}{\ensuremath{\bullet}}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\definecolor{passgreen}{RGB}{0,120,60}
+\definecolor{failred}{RGB}{180,0,0}
+\definecolor{codebg}{RGB}{247,247,247}
+\newcommand{\pass}{\textcolor{passgreen}{\textbf{PASS}}}
+\newcommand{\fail}{\textcolor{failred}{\textbf{FAIL}}}
+\newcommand{\ui}[1]{„#1”}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Zrzut ekranu: \includegraphics, a gdy pliku brak, ramka z nazwą oczekiwanego pliku.
+\newcommand{\zrzut}[3][width=\linewidth]{%
+  \IfFileExists{#2}{\includegraphics[#1]{#2}}{%
+    \fbox{\parbox[c][3.6cm][c]{0.92\linewidth}{\centering
+      \textbf{BRAK ZRZUTU EKRANU}\\[2pt]
+      \texttt{\textbackslash includegraphics\{\detokenize{#2}\}}\\[2pt]
+      \small #3}}}}
+
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{gray!50},
+  breaklines=true, breakatwhitespace=false, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=4, numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=1.6em,
+  extendedchars=true,
+  literate=
+    {ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1 {ń}{{\'n}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1
+    {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1 {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1
+    {„}{{\quotedblbase}}1 {”}{{\textquotedblright}}1 {–}{{\textendash}}1 {—}{{\textemdash}}1
+    {→}{{$\rightarrow$}}1 {×}{{$\times$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {…}{{\ldots}}1 {−}{{-}}1
+}
+\lstdefinelanguage{robot}{
+  morekeywords={Documentation,Resource,Library,Variables,Suite,Setup,Teardown,Test,Template,Tags,Arguments,RETURN,IF,ELSE,END,FOR,IN},
+  morecomment=[l]{\#},
+  sensitive=true
+}
+\lstset{style=base}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Projekt 1: Selenium, LubeLogger 1.7.5}
+\fancyhead[R]{\small Raport z testów}
+\fancyfoot[C]{\small \thepage}
+
+\hypersetup{pdftitle={Raport z testów: LubeLogger 1.7.5},pdfsubject={Testowanie i jakość oprogramowania, Projekt 1}}
+
+\begin{document}
+
+\input{sekcje/00_strona_tytulowa}
+
+\tableofcontents
+\clearpage
+
+\input{sekcje/01_wprowadzenie}
+\input{sekcje/02_analiza_produktu}
+\input{sekcje/03_macierz_sledzenia}
+\input{sekcje/04_przypadki_testowe}
+\input{sekcje/05_implementacja}
+\input{sekcje/06_wyniki_testow}
+\input{sekcje/07_llm_judge}
+\input{sekcje/08_podsumowanie}
+
+\appendix
+\input{sekcje/09_zalaczniki}
+
+\end{document}

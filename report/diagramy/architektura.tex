@@ -1,0 +1,54 @@
+% Architektura automatyzacji: run.py, Robot Framework, Python (NFT, LLM), Selenium, Docker Compose, katalog wyników.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, fill=white, inner sep=3pt, minimum height=10mm},
+  code/.style={box, text width=3.7cm, fill=blue!7},
+  drv/.style={box, text width=3.1cm, fill=yellow!12},
+  app/.style={box, text width=3.5cm, fill=green!10},
+  grp/.style={draw, rounded corners=4pt, inner sep=5pt, dashed},
+  glabel/.style={font=\scriptsize\bfseries, anchor=south west, inner sep=1pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, inner sep=1pt, fill=white}
+]
+% Kolumna 1: kod testów
+\node[box, text width=3.7cm, fill=gray!15] (run) at (0,0) {\textbf{\texttt{run.py}}\\reset środowiska, kroki,\\\texttt{-{}-output-dir}};
+\node[code] (rf) at (0,-2.1) {\textbf{Robot Framework 7.5}\\FT-01 \ldots{} FT-15\\(\texttt{.robot}, Test Template)};
+\node[code] (po) at (0,-3.9) {Page Object (\texttt{.resource})\\LubeLoggerLibrary.py,\\zmienne (\texttt{config.py})};
+\node[code] (nft) at (0,-5.9) {\textbf{NFT-01 \ldots{} NFT-04}\\Navigation Timing, Locust,\\pytest, axe-core};
+\node[code] (llm) at (0,-7.8) {\textbf{LLM-as-a-Judge}\\\texttt{capture.py}, \texttt{judge.py}};
+
+% Kolumna 2: biblioteki dostępu
+\node[drv] (sel) at (4.75,-2.6) {SeleniumLibrary 6.9\\Selenium 4.54\\(WebDriver)};
+\node[drv] (req) at (4.75,-5.3) {RequestsLibrary 0.9.7\\\texttt{requests}, Locust\\(HTTP, REST API)};
+
+% Kolumna 3: przeglądarka i kontenery
+\node[app, fill=orange!10] (chrome) at (9.4,-0.4) {Google Chrome 158\\lokalnie albo\\Selenium Grid :4444};
+\node[app] (main) at (9.4,-3.0) {\texttt{lubelogger} :8080\\LubeLogger 1.7.5\\(bez uwierzytelniania)};
+\node[app] (auth) at (9.4,-5.0) {\texttt{lubelogger-auth} :8081\\LubeLogger 1.7.5\\(z uwierzytelnianiem)};
+\node[box, text width=3.5cm, fill=gray!10] (grid) at (9.4,-6.9) {\texttt{selenium} (profil \texttt{grid})\\\texttt{standalone-chrome}};
+\node[grp, fit=(main)(auth)(grid)] (dc) {};
+\node[glabel] at (dc.north west) {Docker Compose (\texttt{TZ=Europe/Warsaw})};
+
+\node[box, text width=3.5cm, fill=purple!8] (api) at (9.4,-9.0) {API dostawców LLM\\Anthropic, OpenAI, Gemini};
+
+% Katalog wyników
+\node[box, text width=8.4cm, fill=gray!8] (res) at (2.4,-10.0) {\textbf{\texttt{<output-dir>}}: \texttt{robot/} (output.xml, log.html, zrzuty), \texttt{nft/} (JSON, CSV, HTML), \texttt{judge/} (captures, runs), \texttt{environment.json}};
+
+% Powiązania
+\draw[arr] (run) -- (rf);
+\draw[arr] (rf) -- (po);
+\draw[arr] (run.west) -- ++(-0.45,0) |- (nft.west);
+\draw[arr] (run.west) -- ++(-0.45,0) |- (llm.west);
+\draw[arr, gray] (run.west) -- ++(-0.45,0) |- (res.west);
+\draw[arr] (run.north) -- ++(0,0.45) -| node[lbl, above, pos=0.25] {\texttt{docker compose down -v}, \texttt{up -d}, oczekiwanie na \texttt{/health}} ([xshift=6mm]dc.east) -- (dc.east);
+\draw[arr] (po.east) -- (sel.west);
+\draw[arr] (po.east) -- (req.west);
+\draw[arr] (nft.east) -- (sel.west);
+\draw[arr] (nft.east) -- (req.west);
+\draw[arr] (llm.east) -- (sel.west);
+\draw[arr] (sel.north) |- (chrome.west);
+\draw[arr] (chrome) -- node[lbl, right] {HTTP (UI)} (main);
+\draw[arr] (req.east) -- node[lbl, above, pos=0.45] {REST API} (main.west);
+\draw[arr] (req.east) -- (auth.west);
+\draw[arr] (llm.east) -- ++(0.6,0) |- (api.west);
+\end{tikzpicture}

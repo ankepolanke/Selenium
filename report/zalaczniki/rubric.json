@@ -1,0 +1,31 @@
+{
+  "rubric_version": "1.0",
+  "description": "Rubryka oceny widoków LubeLogger: 7 wymiarów opartych na heurystykach Nielsena (N1–N10) i zasadach WCAG 2.1 (POUR). Pełne definicje i kotwice skali znajdują się w judge_prompt.txt; ten plik służy do walidacji kompletności odpowiedzi i ważenia wyników.",
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "labels": {
+      "1": "Krytycznie niewystarczające",
+      "2": "Słabe",
+      "3": "Akceptowalne",
+      "4": "Dobre",
+      "5": "Wzorcowe"
+    }
+  },
+  "issue_severity": {
+    "0": "Brak problemu użyteczności",
+    "1": "Problem kosmetyczny",
+    "2": "Problem drobny",
+    "3": "Problem poważny",
+    "4": "Katastrofa użyteczności"
+  },
+  "dimensions": [
+    {"id": "D1_visibility_of_status", "name": "Widoczność stanu systemu", "source": "Nielsen N1", "weight": 1.0},
+    {"id": "D2_match_real_world", "name": "Zgodność z rzeczywistością i językiem użytkownika", "source": "Nielsen N2", "weight": 1.0},
+    {"id": "D3_consistency_standards", "name": "Spójność i standardy", "source": "Nielsen N4", "weight": 1.0},
+    {"id": "D4_error_prevention_recovery", "name": "Zapobieganie błędom i pomoc w ich naprawie", "source": "Nielsen N5, N9", "weight": 1.0},
+    {"id": "D5_recognition_minimalist_design", "name": "Rozpoznawanie zamiast przypominania; estetyka i minimalizm", "source": "Nielsen N6, N8", "weight": 1.0},
+    {"id": "D6_wcag_perceivable", "name": "Postrzegalność (dostępność)", "source": "WCAG 2.1: 1.1.1, 1.3.1, 1.4.3, 1.4.11", "weight": 1.0},
+    {"id": "D7_wcag_operable_understandable", "name": "Funkcjonalność i zrozumiałość (dostępność)", "source": "WCAG 2.1: 2.4.4, 2.4.6, 2.4.7, 3.3.1, 3.3.2, 4.1.2", "weight": 1.0}
+  ]
+}

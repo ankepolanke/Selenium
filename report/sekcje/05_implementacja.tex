@@ -1,0 +1,187 @@
+\section{Implementacja automatyzacji}
+\label{sec:implementacja}
+
+\subsection{Środowisko testowe}
+\label{sec:srodowisko}
+
+Wersje odczytano z pliku \code{environment.json}, który \code{run.py} zapisuje na początku każdego przebiegu.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{4.2cm}L@{}}
+\toprule
+\textbf{Składnik} & \textbf{Wersja / konfiguracja} \\
+\midrule
+\endhead
+System operacyjny & Debian 13, jądro Linux 6.12.94 (przebieg 1) i 6.12.118 (przebiegi 2 i 3), x86\_64, glibc 2.41, 12 procesorów logicznych \\
+Przedmiot testów & LubeLogger 1.7.5, obraz \code{hargata/lubelogger:v1.7.5} (\code{sha256:cdfd841eea84\ldots}); kontenery \code{lubelogger} (:8080, uwierzytelnianie wyłączone) i \code{lubelogger-auth} (:8081), \code{TZ=Europe/Warsaw} \\
+Orkiestracja & Docker 29.10.1, Docker Compose 5.8.1, jeden plik \code{docker-compose.yml} (projekt \code{lubelogger-qa}, opcjonalny profil \code{grid} z \code{selenium/standalone-chrome}) \\
+Przeglądarka & Google Chrome 158.0.8127.107, ChromeDriver 158.0.8127.107 (Selenium Manager), przeglądarka lokalna, tryb z interfejsem graficznym \\
+Język i zarządzanie zależnościami & Python 3.13.5, Poetry 2.x (\code{pyproject.toml}, \code{poetry.lock}, środowisko \code{.venv} w katalogu projektu) \\
+Testy funkcjonalne & Robot Framework 7.5.1, SeleniumLibrary 6.9.0, RequestsLibrary 0.9.7, Selenium 4.54.0, \code{requests} 2.34.2 \\
+Testy niefunkcjonalne & Locust 2.48.0, pytest 9.2.0, axe-selenium-python 3.0.0 (axe-core 4.10.2) \\
+LLM-as-a-Judge & \code{anthropic} 2.17.0, \code{openai} 3.65.0, \code{google-genai} 3.7.0, \code{jsonschema} 4.26.0, \code{python-dotenv} 1.2.4 \\
+Ustawienia aplikacji & UI en-US, jednostki metryczne (km, l, l/100km) ustawiane przed testami przez \code{Prepare Main Instance} \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Architektura rozwiązania}
+
+Architekturę automatyzacji przedstawia rys.~\ref{fig:architektura}. Jedynym punktem wejścia jest skrypt
+\code{run.py}. Przed krokami, które korzystają z aplikacji, domyślnie odtwarza on środowisko testowe
+(\code{docker compose down -v -{}-remove-orphans}, \code{docker compose up -d}) i czeka, aż endpoint \code{/health}
+obu instancji zgłosi gotowość. Flaga \code{-{}-no-reset} pomija reset, a \code{-{}-output-dir} (alias
+\code{-output\_dir}) wskazuje katalog wyników, przekazywany procesom potomnym przez zmienną \code{LL\_RESULTS\_DIR}.
+
+\begin{figure}[H]
+\centering
+\input{diagramy/architektura}
+\caption{Architektura automatyzacji: Robot Framework + Selenium, skrypty Python (NFT, LLM-as-a-Judge) i środowisko
+Docker Compose. Każdy krok zapisuje wyniki do katalogu wskazanego przez \code{-{}-output-dir}.}
+\label{fig:architektura}
+\end{figure}
+
+Najważniejsze decyzje projektowe:
+\begin{itemize}
+  \item \textbf{Page Object.} Każdy widok i modal ma własny plik \code{.resource} (11 plików w
+        \code{tests/\allowbreak resources/\allowbreak pages/}) z lokatorami i słowami kluczowymi akcji; zestawy testów (\code{.robot})
+        operują wyłącznie na słowach kluczowych domenowych.
+  \item \textbf{Testy sterowane danymi.} Przypadki z tabelą danych (FT-02, FT-04, FT-06, FT-07, FT-08, FT-11, FT-13,
+        FT-15) używają \code{Test Template}; każdy wiersz jest osobnym testem z własnym statusem w raporcie.
+  \item \textbf{Przygotowanie danych przez REST API.} Biblioteka \code{LubeLoggerLibrary.py} i klient
+        \code{common/lubelogger\_client.py} tworzą pojazdy i rekordy przez API, dzięki czemu testy UI sprawdzają tylko
+        badane zachowanie, a nie ścieżkę przygotowania danych.
+  \item \textbf{Niezależność i powtarzalność.} Każdy zestaw tworzy pojazd z unikalnym numerem rejestracyjnym
+        i usuwa go w \code{Suite Teardown}; daty są liczone względem bieżącej daty w strefie aplikacji.
+  \item \textbf{Jawne oczekiwania.} Modale i zakładki ładowane przez AJAX obsługują słowa kluczowe
+        \code{Wait Until Modal Is Open}, \code{Wait Until Element Is Visible}; zestaw nie zawiera \code{Sleep}.
+  \item \textbf{Testy niefunkcjonalne} są skryptami Python ze zdefiniowanymi kryteriami akceptacji; każdy kończy się
+        kodem wyjścia 0 (zaliczony) lub 1 (niezaliczony) i zapisuje wyniki w JSON i CSV.
+\end{itemize}
+
+\subsection{Struktura repozytorium}
+
+\begin{lstlisting}[language={},numbers=none,caption={Struktura repozytorium (skrót).}]
+run.py                    # punkt wejścia: reset Dockera, kroki check/info/ft/nft01-04/capture/judge/all
+pyproject.toml            # zależności (Poetry), poetry.lock: wersje rozwiązane
+docker-compose.yml        # lubelogger :8080, lubelogger-auth :8081, profil "grid"
+common/                   # settings.py (konfiguracja LL_*), lubelogger_client.py (REST API)
+tests/suites/ui/          # FT-01..FT-13 (.robot)
+tests/suites/api/         # FT-14, FT-15
+tests/resources/pages/    # Page Object: lokatory i akcje widoków
+tests/libraries/          # LubeLoggerLibrary.py: dane testowe, daty, liczby z UI
+tests/variables/          # config.py, testdata.py
+nft/                      # NFT-01..NFT-04
+llm_judge/                # capture.py, judge.py, providers.py, judge_prompt.txt, rubric.json, schema/
+report/                   # raport (LaTeX)
+\end{lstlisting}
+
+\subsection{Wybrane fragmenty kodu}
+
+Listingi są skrócone; pełny kod znajduje się w archiwum projektu (testalia D2 i D3).
+
+\begin{lstlisting}[language=robot,caption={FT-07: test sterowany danymi (\code{tests/suites/ui/FT07\_pilnosc\_data.robot}, skrót).},label={lst:ft07}]
+*** Settings ***
+Resource            ../../resources/pages/RemindersTab.resource
+Resource            ../../resources/api.resource
+Suite Setup         FT-07 Suite Setup
+Suite Teardown      FT-07 Suite Teardown
+Test Template       Date Urgency Row
+Test Tags           FT-07    F03    ui    priorytet-wysoki
+
+*** Test Cases ***              DESCRIPTION     DAYS_TO_DUE     EXPECTED_URGENCY
+FT-07 W1 Termin D-1             BVA-DATE-1      -1              Past Due
+FT-07 W2 Termin D               BVA-DATE-2      0               Very Urgent
+FT-07 W4 Termin D+7             BVA-DATE-4      7               Urgent
+FT-07 W6 Termin D+30            BVA-DATE-6      30              Not Urgent
+
+*** Keywords ***
+Date Urgency Row
+    [Arguments]    ${description}    ${days_to_due}    ${expected_urgency}
+    ${due_date}=    Get App Date    ${days_to_due}    iso
+    ${body}=    Create Dictionary    description=${description}    metric=Date    dueDate=${due_date}
+    ${response}=    Post Reminder Via Api    ${VEHICLE_ID}    ${body}
+    Response Should Be Operation Success    ${response}    Reminder Record Added
+    Open Vehicle Page    ${VEHICLE_ID}    reminder
+    Reminder Should Be Listed    ${description}
+    Reminder Urgency Should Be    ${description}    ${expected_urgency}
+\end{lstlisting}
+
+\begin{lstlisting}[language=robot,caption={Page Object zakładki \ui{Reminders} (\code{RemindersTab.resource}, skrót).},label={lst:po}]
+*** Keywords ***
+Get Reminder Row Locator
+    [Arguments]    ${description}
+    RETURN    xpath://div[@id='reminder-tab-pane']//tbody/tr[@data-rowid][td[@data-column='description' and normalize-space()='${description}']]
+
+Get Reminder Urgency
+    [Arguments]    ${description}
+    ${row}=    Get Reminder Row Locator    ${description}
+    Wait Until Page Contains Element    ${row}
+    ${urgency}=    Get Text    ${row}/td[@data-column='urgency']/span[contains(@class,'badge')]
+    RETURN    ${urgency.strip()}
+
+Reminder Urgency Should Be
+    [Arguments]    ${description}    ${expected_urgency}
+    ${urgency}=    Get Reminder Urgency    ${description}
+    Should Be Equal As Strings    ${urgency}    ${expected_urgency}
+    ...    msg=Przypomnienie '${description}': pilność '${urgency}', oczekiwano '${expected_urgency}'.    values=False
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Biblioteka słów kluczowych w Pythonie: data D+n w strefie aplikacji (\code{LubeLoggerLibrary.py}, skrót).},label={lst:lib}]
+@keyword("Get App Date")
+def get_app_date(self, offset_days: int = 0, date_format: str = "ui") -> str:
+    today = datetime.now(ZoneInfo(SETTINGS.timezone)).date()
+    day = today + timedelta(days=int(offset_days))
+    if date_format == "ui":
+        return day.strftime(SETTINGS.ui_date_format)
+    if date_format == "iso":
+        return day.isoformat()
+    return day.strftime(date_format)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Reset środowiska przed przebiegiem (\code{run.py}, skrót).},label={lst:reset}]
+def reset_environment() -> int:
+    compose = [*compose_command(), "--project-directory", str(PROJECT_ROOT),
+               "-f", str(PROJECT_ROOT / "docker-compose.yml")]
+    # Profil "grid" także przy down: inaczej kontener selenium z poprzedniego przebiegu by przetrwał.
+    down = [*compose, "--profile", "grid", "down", "-v", "--remove-orphans"]
+    up = [*compose, *(["--profile", "grid"] if SETTINGS.remote_url else []), "up", "-d"]
+    for command in (down, up):
+        if subprocess.call(command, cwd=PROJECT_ROOT) != 0:
+            raise RuntimeError(f"polecenie zakończone błędem: {' '.join(command)}")
+    for label, url in (("instancja główna", SETTINGS.api_url), ("instancja auth", SETTINGS.auth_api_url)):
+        LubeLoggerClient(url).wait_until_healthy(timeout_s=180)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={NFT-01: pomiar metryk Navigation Timing (\code{nft01\_navigation\_timing.py}, skrót).},label={lst:nft01}]
+NAVIGATION_ENTRY_JS = """
+const entries = performance.getEntriesByType('navigation');
+if (!entries.length) { return null; }
+return entries[0].toJSON();
+"""
+
+def measure_navigation(driver, url: str) -> dict[str, float]:
+    clear_browser_cache(driver)
+    driver.get("about:blank")
+    driver.get(url)
+    entry = wait_for_load_event(driver)
+    return {
+        "ttfb": entry["responseStart"] - entry["requestStart"],
+        "dom_content_loaded": entry["domContentLoadedEventEnd"] - entry["startTime"],
+        "load": entry["loadEventEnd"] - entry["startTime"],
+    }
+\end{lstlisting}
+
+\subsection{Uruchamianie}
+
+\begin{lstlisting}[language=bash,numbers=none,caption={Instalacja i uruchomienie (szczegóły w \code{README.md}).}]
+poetry install
+cp .env.example .env
+poetry run python run.py all                        # reset Dockera i wszystkie kroki do results/
+poetry run python run.py all --output-dir test_12   # wyniki do katalogu test_12/
+poetry run python run.py ft --include FT-05         # wybrany przypadek, argumenty przekazywane do robot
+poetry run python run.py nft02 --no-reset           # bez odtwarzania kontenerów
+\end{lstlisting}
+
+Kod wyjścia kroku \code{ft} to liczba niezaliczonych testów (konwencja Robot Framework); kroki NFT kończą się kodem
+0 albo 1; \code{judge} kodem 1 tylko wtedy, gdy któregoś widoku nie ocenił żaden dostawca LLM (rozdz.~\ref{sec:llm}).

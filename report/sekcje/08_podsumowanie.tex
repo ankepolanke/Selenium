@@ -1,0 +1,109 @@
+\section{Podsumowanie i wnioski}
+\label{sec:podsumowanie}
+
+\subsection{Podsumowanie wyników}
+
+Wszystkie 19 zaplanowanych przypadków testowych wykonano w trzech przebiegach (5.12.2026 oraz dwukrotnie
+6.12.2026), a 4 widoki oceniono przez LLM-as-a-Judge. Zestaw testów automatycznych uruchamia się jednym poleceniem
+(\code{run.py all}) i daje powtarzalne wyniki: statusy wszystkich 57 wykonań FT i 4 przypadków NFT, w tym naruszenia
+NFT-04, są identyczne we wszystkich przebiegach.
+
+\begin{itemize}
+  \item \textbf{Testy funkcjonalne:} 12 z 15 przypadków zaliczonych (51 z 57 wykonań). Niezaliczone wykonania
+        FT-02, FT-07 i FT-11 wskazują 3 defekty przedmiotu testów (DEF-01--DEF-03), których przyczyny potwierdzono
+        w kodzie źródłowym LubeLoggera 1.7.5.
+  \item \textbf{Testy niefunkcjonalne:} NFT-01, NFT-02 i NFT-03 zaliczone w każdym przebiegu. NFT-02 spełnił
+        wszystkie kryteria (p95 wszystkich żądań 6--7~ms, 0 błędów, 24,48--24,72 żądania/s, CPU do 10,28\%, pamięć
+        do 166,1~MB). NFT-04 niezaliczony: 5 naruszeń \code{critical} WCAG 2.1 poziomu A w 4 widokach (DEF-04).
+  \item \textbf{LLM-as-a-Judge:} oceny łączne 4,00--4,29 w skali 1--5 przy stabilności 1,0 we wszystkich widokach.
+        Ocena potwierdziła naruszenia dostępności wykryte przez axe-core i wskazała problemy, których testy
+        automatyczne nie obejmują (terminologia, jednostki, oznaczenie pól wymaganych).
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Ocena kryteriów wyjścia (rozdz.~\ref{sec:wprowadzenie}).}
+\label{tab:wyjscie}
+\begin{tabular}{@{}p{7.2cm}cp{6.2cm}@{}}
+\toprule
+\textbf{Kryterium wyjścia} & \textbf{Stan} & \textbf{Dowód} \\
+\midrule
+Wykonano 100\% zaplanowanych przypadków (19) & spełnione & 15 FT i 4 NFT w każdym z 3 przebiegów (rozdz.~\ref{sec:wyniki}) \\
+Ocena LLM dla co najmniej 3 widoków & spełnione & 4 widoki, 12 poprawnych werdyktów (rozdz.~\ref{sec:llm}) \\
+Każdy przypadek ma rzeczywisty rezultat i status & spełnione & tabela podsumowania wyników, komunikaty awarii \\
+Każda awaria ma opis defektu z oceną ważności & spełnione & DEF-01--DEF-04 (rozdz.~\ref{sec:defekty}) \\
+Pokrycie funkcji \emph{Must} i \emph{Should} 100\% & spełnione & macierz śledzenia (rozdz.~\ref{sec:macierz}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Wszystkie kryteria wyjścia są spełnione, więc testowanie w zaplanowanym zakresie można uznać za zakończone.
+
+\subsection{Ocena jakości przedmiotu testów}
+
+\begin{itemize}
+  \item \textbf{Przydatność funkcjonalna.} Główne scenariusze działają poprawnie: dodawanie, edycja i usuwanie
+        pojazdów, tankowania i obliczanie zużycia paliwa, przypomnienia według przebiegu i według zasady „co
+        nastąpi wcześniej”, odnowienie przypomnienia, planner, logowanie i API. Najistotniejszy defekt (DEF-02,
+        ważność wysoka) dotyczy funkcji kluczowej dla użytkownika: przypomnienie z terminem na dziś ma status
+        \ui{Past Due}, a każdy próg pilności według daty działa o jeden dzień za wcześnie.
+  \item \textbf{Wydajność.} Czas ładowania widoków (mediana \code{load} 61,8--79,2~ms) i czas odpowiedzi API pod
+        obciążeniem 25 użytkowników (p95 najwolniejszego endpointu najwyżej 29~ms, p99 najwyżej 41~ms) są
+        wielokrotnie niższe od progów (2000~ms dla \code{load}, 500 i 1000~ms dla p95 i p99). Zużycie zasobów
+        kontenera pod obciążeniem: CPU do 10,28\%, pamięć do 166,1~MB (progi 80\% i 512~MB).
+  \item \textbf{Zabezpieczenia.} Kontrola dostępu przy włączonym uwierzytelnianiu działa zgodnie z tablicą decyzyjną
+        (NFT-03, 6/6): API wymaga poświadczeń, a widoki bez sesji przekierowują na stronę logowania.
+  \item \textbf{Zdolność interakcji.} Interfejs jest czytelny i spójny (oceny LLM 4 i 5 w większości wymiarów
+        Nielsena), ale ma bariery dostępności poziomu A (DEF-04) i problemy prezentacji danych w zakładce
+        \ui{Fuel} (etykiety \ui{Min}/\ui{Max Fuel Economy}, brak jednostek, terminologia \ui{Fuel}/\ui{Gas}).
+\end{itemize}
+
+\subsection{Rekomendacje}
+
+\begin{enumerate}
+  \item \textbf{Naprawić DEF-02} przed poleganiem na przypomnieniach według daty: porównywać daty kalendarzowe
+        (\code{DateTime.Today}) zamiast terminu z bieżącą chwilą, a zachowanie na progach doprecyzować w dokumentacji
+        (DOC-01). Testy FT-07 W2, W4 i W6 służą jako testy potwierdzające.
+  \item \textbf{Usunąć naruszenia WCAG poziomu A} (DEF-04): tekst alternatywny obrazów, dostępne nazwy przycisków
+        z samą ikoną, etykieta pola tagów; NFT-04 posłuży jako test regresji.
+  \item \textbf{Poprawić wyszukiwanie globalne} (DEF-03): przeszukiwać wartości pól, a nie serializowany JSON.
+  \item \textbf{Ujednolicić walidację roku i podpowiedź} (DEF-01, DOC-02): zmienić warunek na \code{<= 1900} albo
+        podpowiedź na „1900 or later”.
+  \item \textbf{Wdrożyć rekomendacje użyteczności} z rozdz.~\ref{sec:llm} (oznaczenie pól wymaganych, etykiety
+        i jednostki w zakładce \ui{Fuel}, spójna terminologia).
+\end{enumerate}
+
+\subsection{Pokrycie}
+
+Pokrycie funkcji wynosi 12/15 (80\%): \emph{Must} 5/5, \emph{Should} 5/5, \emph{Could} 2/5. Funkcje F11 (opłaty
+i podatki), F13 (magazyn części) i F14 (import i eksport CSV) pozostały bez dedykowanych przypadków zgodnie ze
+strategią opartą na ryzyku. Każde ryzyko produktowe R1--R9 ma co najmniej jeden przypadek łagodzący, a warunki
+testowe WT-01--WT-10 są pokryte w całości (rozdz.~\ref{sec:macierz}). Defekty DEF-01 i DEF-02 wykryto analizą
+wartości brzegowych (FT-02, FT-07), a DEF-03 zgadywaniem błędów (FT-11), co potwierdza wartość technik
+czarnoskrzynkowych skierowanych w granice reguł biznesowych.
+
+\subsection{Trudności i ograniczenia}
+
+\begin{itemize}
+  \item \textbf{Rozmiar okna przeglądarki.} Menedżer okien stacji nie respektował rozmiaru ustawianego przez WebDriver
+        (OBS-02); zrzuty dla LLM-as-a-Judge mają rozmiar 1416×675 zamiast 1440×900.
+  \item \textbf{Dostępność modelu LLM.} Konto Anthropic API nie miało środków (HTTP 400), a Gemini dwukrotnie zwrócił
+        HTTP 503. Łańcuch dostawców i ponawianie błędów przejściowych pozwoliły dokończyć ocenę; oceny modelu
+        głównego nie można było porównać z oceną Gemini.
+  \item \textbf{Szum w artefaktach.} Asercje w \code{Run Keyword And Return Status} tworzyły zbędne zrzuty ekranu
+        (OBS-01); poprawiono słowo kluczowe i wprowadzono osobny katalog wyników na przebieg.
+  \item \textbf{Daty i strefa czasowa.} Przypadki pilności według daty wymagały danych liczonych względem bieżącej
+        daty serwera i strefy czasowej kontenera zgodnej z hostem (\code{TZ=Europe/Warsaw}).
+  \item \textbf{Niejednoznaczna podstawa testów.} Dokumentacja nie określa zachowania na samych progach pilności
+        (DOC-01), a podpowiedź pola roku jest niezgodna z walidacją (DOC-02); oczekiwane rezultaty na granicach
+        przyjęto według interpretacji progów opisanej w rozdz.~\ref{sec:analiza}.
+\end{itemize}
+
+\subsection{Dalsze prace}
+
+\begin{itemize}
+  \item Sesje testowania eksploracyjnego dla funkcji F11, F13 i F14.
+  \item Testy potwierdzające i testy regresji po naprawie DEF-01--DEF-04 (istniejący zestaw, \code{run.py all}).
+  \item Ocena LLM-as-a-Judge u drugiego dostawcy w celu porównania modeli, z rozszerzonym materiałem dla zakładki
+        \ui{Fuel} (nagłówek strony) i doprecyzowaną kalibracją ważności naruszeń WCAG poziomu A.
+\end{itemize}

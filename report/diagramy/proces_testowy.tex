@@ -1,0 +1,38 @@
+% Proces testowy: czynności CTFL v4.0.1 (1.4.1), etapy projektu i testalia.
+\begin{tikzpicture}[
+  font=\small,
+  act/.style={draw, rounded corners=2pt, fill=blue!8, align=center, text width=21mm, minimum height=11mm, inner sep=2pt, font=\footnotesize},
+  prod/.style={draw, dashed, rounded corners=2pt, fill=gray!6, align=center, text width=21mm, minimum height=19mm, inner sep=2pt, font=\scriptsize},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  brace/.style={decorate, decoration={brace, amplitude=4pt, raise=2pt}},
+  stage/.style={font=\scriptsize\bfseries, text=blue!50!black, above=7pt}
+]
+\node[act] (plan) {Planowanie\\testów};
+\node[act, right=3.5mm of plan] (anal) {Analiza\\testów};
+\node[act, right=3.5mm of anal] (proj) {Projektowanie\\testów};
+\node[act, right=3.5mm of proj] (impl) {Implementacja\\testów};
+\node[act, right=3.5mm of impl] (exec) {Wykonywanie\\testów};
+\node[act, right=3.5mm of exec] (done) {Ukończenie\\testów};
+\foreach \a/\b in {plan/anal, anal/proj, proj/impl, impl/exec, exec/done}
+  \draw[arr] (\a) -- (\b);
+
+\draw[brace] (plan.north west) -- (plan.north east) node[midway, stage] {Etap 1};
+\draw[brace] (anal.north west) -- (proj.north east) node[midway, stage] {Etap 2};
+\draw[brace] (impl.north west) -- (impl.north east) node[midway, stage] {Etap 3};
+\draw[brace] (exec.north west) -- (done.north east) node[midway, stage] {Etap 4};
+
+\node[prod, below=5mm of plan] (p1) {wybór przedmiotu testów, strategia oparta na ryzyku};
+\node[prod, below=5mm of anal] (p2) {15 funkcji (MoSCoW), warunki WT-01..10, ryzyka R1--R9};
+\node[prod, below=5mm of proj] (p3) {19 przypadków testowych, dane testowe, macierz śledzenia};
+\node[prod, below=5mm of impl] (p4) {skrypty RF i Python, środowisko Docker Compose, moduł LLM};
+\node[prod, below=5mm of exec] (p5) {logi RF, wyniki NFT, werdykty LLM, opis środowiska};
+\node[prod, below=5mm of done] (p6) {raport z testów (D1), opisy defektów};
+\foreach \a/\b in {plan/p1, anal/p2, proj/p3, impl/p4, exec/p5, done/p6}
+  \draw[gray] (\a) -- (\b);
+
+\coordinate (mid) at ($(p1.south)!0.5!(p6.south)$);
+\node[draw, rounded corners=2pt, fill=orange!12, align=center, below=5mm of mid, text width=15.0cm, minimum height=9mm, font=\footnotesize] (mon)
+  {\textbf{Monitorowanie testów i nadzór nad testami}: kryteria wyjścia, pokrycie funkcji i ryzyk, statusy w \texttt{output.xml} i \texttt{summary.json}};
+\foreach \p in {p1, p2, p3, p4, p5, p6}
+  \draw[{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}, gray] (\p.south) -- (\p.south |- mon.north);
+\end{tikzpicture}

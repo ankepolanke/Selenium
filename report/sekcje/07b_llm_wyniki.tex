@@ -1,0 +1,141 @@
+\subsection{Przebieg oceny}
+
+Ocena odbyła się 6.12.2026 w godz. 00:23:27--00:32:01 (katalog
+\code{results/\allowbreak judge/\allowbreak runs/\allowbreak 20261206-002327\_anthropic-gemini/}, rubryka 1.0,
+3 powtórzenia na widok).
+
+\begin{xltabular}{\linewidth}{@{}P{3.4cm}L@{}}
+\toprule
+\textbf{Element} & \textbf{Wynik} \\
+\midrule
+\endhead
+Łańcuch dostawców & Anthropic (\code{claude-opus-5-5}) → Google Gemini (\code{gemini-3.8-flash}); OpenAI pominięty (brak klucza w \code{.env}) \\
+Anthropic & Pierwsze wywołanie: HTTP 400 \code{credit balance is too low} (\code{request\_id req\_011ChjSV1ALJ1EsSTQbaz2VE}); status „Zadanie nie udane”, dostawca wyłączony dla pozostałych widoków \\
+Gemini & 12 poprawnych werdyktów (4 widoki × 3 powtórzenia), wszystkie \code{task\_status} = „Zadanie udane”; 2 przejściowe błędy HTTP 503 (\code{UNAVAILABLE}, przeciążenie modelu) obsłużone ponowieniem (\code{fuel\_tab} powtórzenie 2, \code{login} powtórzenie 1) \\
+Oceniający model & \code{gemini-3.8-flash} dla wszystkich widoków (pole \code{evaluated\_by} w \code{result.json}) \\
+Czas i tokeny & 18,6--87,6~s na ocenę; wejście 3791--4255 tokenów (prompt, DOM i obraz), wyjście 1806--3137 tokenów \\
+Materiał wejściowy & Zrzuty z 6.12.2026, 00:23:23--00:23:27, obszar strony 1416×675 px; DOM: cały dokument (logowanie, garaż), \code{\#addVehicleModal}, \code{\#gas-tab-pane} \\
+\bottomrule
+\end{xltabular}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{@{}cc@{}}
+\zrzut[width=0.48\linewidth]{rysunki/judge_login.png}{login} &
+\zrzut[width=0.48\linewidth]{rysunki/judge_garage.png}{garage} \\
+\small (a) Strona logowania & \small (b) Garaż \\[4pt]
+\zrzut[width=0.48\linewidth]{rysunki/judge_add_vehicle_modal.png}{add\_vehicle\_modal} &
+\zrzut[width=0.48\linewidth]{rysunki/judge_fuel_tab.png}{fuel\_tab} \\
+\small (c) Formularz \ui{Add New Vehicle} & \small (d) Zakładka \ui{Fuel} \\
+\end{tabular}
+\caption{Widoki ocenione przez LLM-as-a-Judge (zrzuty \code{capture.py} z 6.12.2026).}
+\label{fig:widoki}
+\end{figure}
+
+\subsection{Wyniki oceny}
+
+\begin{table}[H]
+\centering\small
+\caption{Mediana ocen (min--max z 3 powtórzeń), ocena łączna i stabilność; model \code{gemini-3.8-flash}.}
+\label{tab:llm}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Widok} & \textbf{D1} & \textbf{D2} & \textbf{D3} & \textbf{D4} & \textbf{D5} & \textbf{D6} & \textbf{D7} & \textbf{Łącznie} & \textbf{Stab.} \\
+\midrule
+Strona logowania & 5 (5--5) & 5 (5--5) & 4 (4--5) & 4 (4--4) & 5 (5--5) & 4 (3--4) & 3 (3--4) & 4.29 & 1.0 \\
+Garaż & 4 (4--5) & 5 (5--5) & 4 (4--5) & 5 (5--5) & 4 (4--4) & 3 (3--3) & 3 (3--3) & 4.00 & 1.0 \\
+Add New Vehicle & 5 (4--5) & 4 (4--4) & 4 (4--4) & 4 (3--4) & 4 (4--5) & 4 (4--4) & 4 (4--4) & 4.14 & 1.0 \\
+Zakładka Fuel & 4 (4--5) & 3 (3--3) & 3 (3--4) & 5 (4--5) & 4 (4--4) & 5 (4--5) & 4 (4--4) & 4.00 & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Liczba problemów zgłoszonych w 3 powtórzeniach według ważności (1 / 2 / 3; żadnego o ważności 4):
+logowanie 5 / 5 / 1, garaż 6 / 3 / 4, \ui{Add New Vehicle} 10 / 9 / 0, zakładka \ui{Fuel} 14 / 10 / 0.
+
+\paragraph{Ocena wybranych widoków.}
+\begin{itemize}
+  \item \textbf{Strona logowania (4,29).} Najwyżej oceniony widok: prosty układ, wyraźna akcja główna (D1, D2, D5 = 5).
+        Najważniejsze problemy: przycisk pokazywania hasła bez dostępnej nazwy (WCAG 4.1.2, D7 = 3) i logo bez
+        \code{alt} (WCAG 1.1.1), wskazane we wszystkich 3 powtórzeniach. Rekomendacje modelu: \code{aria-label}
+        przycisku, tekst alternatywny logo, oznaczenie pól wymaganych, w jednym powtórzeniu także nagłówek \code{h1}.
+  \item \textbf{Garaż (4,00).} Czytelna prezentacja pojazdów (D2, D4 = 5), ale wszystkie obrazy bez \code{alt}
+        (logo, zaślepka zdjęcia, ikona dodawania) i kafelek dodawania pojazdu bez dostępnej nazwy (D6 = D7 = 3,
+        problemy o ważności 3). Rekomendacje: \code{alt} obrazów, etykieta tekstowa kafelka (\ui{Add vehicle}),
+        licznik pojazdów.
+  \item \textbf{Formularz \ui{Add New Vehicle} (4,14).} Zwijane sekcje opcjonalne ograniczają obciążenie poznawcze.
+        We wszystkich 3 powtórzeniach model wskazał brak oznaczenia pól wymaganych (ważność 2) i pole tagów bez
+        powiązanej etykiety (WCAG 1.3.1), a ponadto placeholdery powielające etykiety, brak spacji przed nawiasami
+        (\ui{Year(must be after 1900)}) oraz, w 2 powtórzeniach, rozbieżność etykiety widocznej
+        (\ui{Upload a picture(optional)}) i nazwy dostępnej w DOM (\ui{Replace picture(optional)}, WCAG 2.5.3).
+        W jednym powtórzeniu model zauważył też, że ograniczenie roku jest podane wyłącznie w placeholderze, który
+        znika po wpisaniu wartości; to ta sama podpowiedź, której niezgodność z walidacją opisuje DEF-01
+        (rozdz.~\ref{sec:defekty}).
+  \item \textbf{Zakładka \ui{Fuel} (4,00).} Przejrzysta tabela i statystyki; najniższe oceny w D2 i D3: ogólny
+        symbol waluty \code{¤} i 3 miejsca po przecinku w kwotach (\ui{Total Cost: ¤1,817.600}), brak jednostki
+        w \ui{Total Fuel Consumed: 284.00}, mylące etykiety \ui{Min Fuel Economy: 6.61} i \ui{Max Fuel Economy: 6.25}
+        (dla l/100km mniejsza wartość jest lepsza) oraz mieszanie terminów \ui{Fuel} i \ui{Gas}.
+\end{itemize}
+
+\subsection{Weryfikacja werdyktu}
+
+Wynik oceny sprawdzono względem kodu modułu, schematu, rubryki i niezależnego narzędzia (axe-core, NFT-04):
+
+\begin{enumerate}
+  \item \textbf{Schemat i reguły.} Wszystkie 12 odpowiedzi przeszło walidację pełnym schematem
+        (\code{jsonschema}) i regułami \code{judge.py} (zgodny \code{view\_id}, komplet i kolejność D1--D7); żadna
+        próba nie wymagała ponowienia z powodu niepoprawnego JSON. Mediany, oceny łączne i rozrzuty w
+        \code{summary.json} przeliczono ponownie z plików \code{verdict\_runN.json}: wartości są zgodne.
+  \item \textbf{Zgodność z kotwicami skali.} Dla każdej z 84 ocen wymiarów (12 odpowiedzi × 7 wymiarów)
+        porównano ocenę z ważnością zgłoszonych w tym wymiarze problemów: żadna ocena 5 nie ma problemu o ważności
+        $\geq 2$, żadna ocena 4 nie ma problemu o ważności 3. Oceny są wewnętrznie spójne z kotwicami ogólnymi.
+  \item \textbf{Stabilność.} Rozrzut ocen we wszystkich 28 parach widok--wymiar wynosi najwyżej 1 punkt
+        (16 par: 0 punktów, 12 par: 1 punkt), więc stabilność każdego widoku wynosi 1,0.
+  \item \textbf{Ugruntowanie w materiale dowodowym.} 256 z 266 cytatów w polach \code{evidence} (96,2\%) występuje
+        dosłownie w uproszczonym DOM. Pozostałe 10 opisuje zawartość zrzutu (np. nagłówek
+        \ui{2018 Skoda Octavia(\#DW JUDGE)}, napis \ui{No Image}, kolor aktywnej zakładki); sprawdzono je wizualnie
+        na zrzutach. Jeden cytat podaje kolor przycisku jako \code{\#0d6efd}, czego nie da się potwierdzić
+        z materiału (domyślny kolor Bootstrap, wniosek modelu).
+  \item \textbf{Zgodność z axe-core.} Wszystkie naruszenia wykryte przez axe-core w widokach logowania, garażu
+        i formularza zostały wskazane przez model we wszystkich 3 powtórzeniach (logo i przycisk hasła; 3 obrazy
+        garażu; pole tagów). W zakładce \ui{Fuel} model nie wskazał logo bez \code{alt} (D6 = 5 w 2 z 3 powtórzeń),
+        ponieważ \code{capture.py} ogranicza DOM tego widoku do \code{\#gas-tab-pane}, a logo leży w nagłówku strony.
+        To ograniczenie materiału wejściowego, a nie błąd oceny.
+  \item \textbf{Kalibracja ważności.} Model przypisuje brakom WCAG poziomu A ważność 2 (drobny problem), choć axe-core
+        klasyfikuje je jako \code{critical}. Dla logowania daje to D6 = 4 w 2 z 3 powtórzeń, mimo że kotwica D6
+        podaje „logo bez alt” jako przykład oceny 3. Oceny są więc łagodniejsze niż kotwice wymiarów D6 i D7.
+  \item \textbf{Wartość dodana względem testów automatycznych.} Model wskazał problemy, których nie wykrywa ani
+        axe-core, ani zestaw FT: odwrócone znaczenie \ui{Min}/\ui{Max Fuel Economy} dla l/100km, brak jednostki
+        sumy paliwa, brak oznaczenia pól wymaganych w formularzu pojazdu, niespójną terminologię \ui{Fuel}/\ui{Gas}.
+        Symbol \code{¤} najpewniej wynika z ustawień regionalnych środowiska testowego (\code{docker-compose.yml}
+        nie ustawia zmiennych \code{LANG}/\code{LC\_ALL} kontenera), a nie z defektu produktu; model nie odróżnia
+        konfiguracji środowiska od defektu, więc ten wniosek wymaga oceny człowieka.
+\end{enumerate}
+
+\paragraph{Wnioski dotyczące modułu.} Mechanizmy niezawodności zadziałały w rzeczywistym przebiegu: błąd konta
+Anthropic zakończył próbę statusem „Zadanie nie udane” i przekazał wszystkie widoki do Gemini, a dwa błędy 503
+zostały ponowione bez utraty powtórzeń. Przed oceną poprawiono prompt: instrukcja systemowa podawała
+stały rozmiar okna 1440×900, niezgodny z faktycznym obszarem strony (OBS-02); teraz rozmiar pochodzi z
+\code{meta.json}. Rekomendacje dla modułu: (1) rozszerzyć DOM widoku zakładki \ui{Fuel} o nagłówek strony albo jawnie
+wyłączać go z oceny; (2) w prompcie powiązać niespełnienie kryterium WCAG poziomu A z ważnością co najmniej 3;
+(3) do porównań między modelami uruchamiać ocenę także u drugiego dostawcy (\code{-{}-provider}, \code{-{}-no-fallback}),
+gdy będzie dostępny.
+
+\subsection{Rekomendacje dla przedmiotu testów}
+
+Rekomendacje łączą wyniki LLM-as-a-Judge i NFT-04 (kolejność według wpływu na użytkownika):
+
+\begin{xltabular}{\linewidth}{@{}C{0.5cm}LP{3.6cm}P{2.2cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Rekomendacja} & \textbf{Źródło} & \textbf{Widoki} \\
+\midrule
+\endhead
+1 & Dodać tekst alternatywny obrazów informacyjnych (logo: \code{alt="LubeLogger"}), \code{alt=""} dla dekoracyjnych & WCAG 1.1.1; axe, D6 & logowanie, garaż, Fuel \\
+2 & Nadać dostępne nazwy przyciskom z samą ikoną (pokazywanie hasła, kafelek dodawania pojazdu) i powiązać etykietę z polem tagów & WCAG 4.1.2, 1.3.1; axe, D7 & logowanie, garaż, formularz \\
+3 & Oznaczyć pola wymagane w formularzu pojazdu (np. gwiazdka z legendą, \code{aria-required}) & Nielsen N5; D4 & formularz \\
+4 & Zmienić etykiety \ui{Min}/\ui{Max Fuel Economy} na \ui{Best}/\ui{Worst} dla jednostek l/100km i dodać jednostkę do \ui{Total Fuel Consumed} & Nielsen N2; D2 & Fuel \\
+5 & Ujednolicić terminologię \ui{Fuel} i \ui{Gas} w obrębie widoku & Nielsen N4; D3 & Fuel \\
+6 & Skonfigurować walutę i format liczb (ustawienia regionalne kontenera), aby kwoty nie wyświetlały \code{¤} i 3 miejsc po przecinku & Nielsen N2; D2 & Fuel \\
+\bottomrule
+\end{xltabular}

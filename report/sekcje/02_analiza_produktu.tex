@@ -1,0 +1,90 @@
+\section{Analiza produktu}
+\label{sec:analiza}
+
+\subsection{Opis i architektura}
+
+LubeLogger to monolityczna aplikacja ASP.NET Core MVC. Widoki są renderowane po stronie serwera (Razor, Bootstrap~5),
+a zawartość modali i zakładek jest doładowywana przez jQuery/AJAX. Dane są przechowywane w osadzonej bazie LiteDB
+(wariant z PostgreSQL jest opcjonalny). REST API pod ścieżką \code{/api} udostępnia operacje CRUD na pojazdach
+i rekordach; uwierzytelnienie API odbywa się przez Basic Auth lub klucz API (nagłówek \code{x-api-key}).
+Uwierzytelnianie użytkowników jest domyślnie \textbf{wyłączone}; włącza je użytkownik w ustawieniach, tworząc konto root.
+
+\subsection{Role użytkowników}
+
+\begin{xltabular}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\textbf{Rola} & \textbf{Uprawnienia} \\
+\midrule
+\endhead
+Brak uwierzytelniania (tryb domyślny) & Pełny dostęp do wszystkich funkcji bez logowania \\
+Root (superużytkownik) & Dostęp do wszystkich pojazdów, ustawień serwera i kopii zapasowych, wyłączenie uwierzytelniania \\
+Admin & Jak User, dodatkowo zarządzanie użytkownikami i tokenami rejestracji \\
+User & Dostęp do pojazdów, w których jest współpracownikiem, korzystanie z API \\
+\bottomrule
+\end{xltabular}
+
+\subsection{Funkcje i priorytetyzacja MoSCoW}
+
+Priorytet MoSCoW określa wartość funkcji dla docelowego użytkownika (właściciela pojazdu lub floty) w połączeniu
+z poziomem ryzyka produktowego. Priorytet funkcji przenosi się na priorytet i intensywność testowania.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{0.75cm}P{3.0cm}LP{1.8cm}P{3.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Funkcja} & \textbf{Opis} & \textbf{MoSCoW} & \textbf{Uzasadnienie} \\
+\midrule
+\endhead
+F01 & Garaż i zarządzanie pojazdami & Dodawanie, edycja i usuwanie pojazdu z walidacją formularza (rok, marka, model, numer rejestracyjny, daty zakupu i sprzedaży) & \textbf{Must} & Punkt wejścia do wszystkich pozostałych funkcji \\
+F02 & Rejestr tankowań i obliczanie zużycia paliwa & Rekordy tankowań (data, przebieg, ilość, koszt, tankowanie do pełna, pominięte tankowanie), zużycie w l/100km lub MPG & \textbf{Must} & Główny przypadek użycia; obliczenia narażone na defekty (R3) \\
+F03 & Przypomnienia z klasyfikacją pilności & Przypomnienia wg daty, przebiegu lub „co nastąpi wcześniej”, klasy Not Urgent, Urgent, Very Urgent, Past Due; przypomnienia cykliczne & \textbf{Must} & Najwyższe ryzyko produktowe (R1) \\
+F04 & Rekordy serwisowe, naprawy i ulepszenia & Rejestr wykonanych czynności z kosztami, powiązanie z przypomnieniami & \textbf{Must} & Podstawowa historia pojazdu; odnawia przypomnienia cykliczne \\
+F05 & Uwierzytelnianie i kontrola dostępu & Włączenie uwierzytelniania (konto root), logowanie, wylogowanie, ochrona widoków i API & \textbf{Must} & Ochrona danych osobowych i finansowych (R2) \\
+F06 & Odczyty licznika i bieżący przebieg & Najwyższy odczyt ze wszystkich rekordów wyznacza bieżący przebieg & \textbf{Should} & Zasila klasyfikację przypomnień wg przebiegu \\
+F07 & Planner zadań (kanban) & Zadania w stanach Planned, Doing, Testing, Done; ukończenie tworzy rekord serwisu, naprawy lub ulepszenia & \textbf{Should} & Wspiera planowanie prac, nie jest wymagany do prowadzenia rejestru \\
+F08 & Dashboard pojazdu & Ostatni przebieg, przejechany dystans, koszt całkowity, średnie zużycie paliwa, wykresy & \textbf{Should} & Prezentuje wyniki obliczeń F02 i F04 \\
+F09 & REST API & Operacje CRUD na pojazdach i rekordach, Basic Auth lub klucz API & \textbf{Should} & Integracje z innymi systemami; kanał przygotowania danych testowych \\
+F10 & Ustawienia użytkownika & Jednostki, widoczne zakładki, format liczb, język, motyw & \textbf{Should} & Wpływa na poprawność prezentowanych wyników obliczeń \\
+F11 & Opłaty i podatki & Rekordy opłat (ubezpieczenie, rejestracja), także cykliczne & \textbf{Could} & Ryzyko częściowo pokrywa F03 \\
+F12 & Notatki & Notatki tekstowe (Markdown, przypinanie) przypisane do pojazdu & \textbf{Could} & Funkcja pomocnicza \\
+F13 & Magazyn części (Supplies) & Stan części i materiałów, rozchód przy rekordach serwisowych & \textbf{Could} & Funkcja dla zaawansowanych użytkowników \\
+F14 & Import i eksport CSV & Masowy import i eksport rekordów & \textbf{Could} & Migracja danych, rzadko używana \\
+F15 & Wyszukiwanie i filtrowanie & Globalne wyszukiwanie rekordów pojazdu, filtrowanie po tagach & \textbf{Could} & Ułatwia nawigację przy dużej liczbie rekordów \\
+W1 & Logowanie OIDC, e-mail (SMTP), webhooki & Integracje z usługami zewnętrznymi & \textbf{Won't} & Wymagają usług zewnętrznych \\
+W2 & Tryb kiosku, mapy, inspekcje, wyposażenie & Funkcje specjalistyczne & \textbf{Won't} & Niski wpływ na główne ryzyka \\
+\bottomrule
+\end{xltabular}
+}
+
+Podsumowanie: 15 funkcji w zakresie analizy (5 × Must, 5 × Should, 5 × Could) oraz 2 grupy funkcji \emph{Won't}
+(w tej iteracji).
+
+\subsection{Reguły biznesowe i warunki testowe}
+
+Warunki testowe (co należy przetestować) wyprowadzone z podstawy testów:
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.1cm}LP{4.0cm}P{1.45cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Warunek testowy} & \textbf{Źródło w podstawie testów} & \textbf{Funkcja} \\
+\midrule
+\endhead
+WT-01 & Rok produkcji musi być „po 1900”; marka, model i numer rejestracyjny są obowiązkowe; data sprzedaży nie może poprzedzać daty zakupu & Podpowiedź \ui{Year(must be after 1900)}, formularz \ui{Add New Vehicle} & F01 \\
+WT-02 & Ilość paliwa większa od 0, przebieg nieujemny, koszt obowiązkowy & Formularz \ui{Add New Gas Record} & F02 \\
+WT-03 & Pierwszy rekord i rekord z \ui{Missed Fuel Up} nie mają wartości zużycia; tankowanie częściowe odracza obliczenie do najbliższego tankowania do pełna; średnia pomija rekord początkowy i pominięty & docs: \emph{Fuel Records} & F02, F08 \\
+WT-04 & Pilność wg przebiegu: Very Urgent poniżej 50, Urgent poniżej 100, Not Urgent od 100 jednostek dystansu; Past Due po przekroczeniu terminu & docs: \emph{Reminders} (progi domyślne) & F03, F06 \\
+WT-05 & Pilność wg daty: Very Urgent poniżej 7 dni, Urgent poniżej 30 dni, Not Urgent od 30 dni; Past Due po terminie & docs: \emph{Reminders} & F03 \\
+WT-06 & Przy metryce \ui{Whichever comes first} pilność wynika z bardziej krytycznej z dwóch ocen & docs: \emph{Reminders} & F03 \\
+WT-07 & Przypomnienie cykliczne bez \ui{Fixed Intervals} po wykonaniu serwisu przesuwa termin o interwał liczony od przebiegu serwisu & docs: \emph{Reminders} & F03, F04 \\
+WT-08 & Zadanie w plannerze przechodzi przez stany Planned → Doing → Testing → Done; Done wymaga podania przebiegu i tworzy rekord & UI plannera, okno \ui{Mark Task as Done?} & F07, F04 \\
+WT-09 & Po włączeniu uwierzytelniania dostęp do widoków i API wymaga poprawnych poświadczeń & docs: \emph{Authentication}, \emph{API} & F05, F09 \\
+WT-10 & API odrzuca niekompletne lub niepoprawne dane wejściowe komunikatem błędu & Dokumentacja API \code{/api} & F09 \\
+\bottomrule
+\end{xltabular}
+}
+
+\paragraph{Uwagi z przeglądu podstawy testów (testowanie statyczne).}
+Opis progów w dokumentacji \emph{Reminders} używa wyłącznie porównań „fewer than” i „more than”, przez co wartości
+równe progom (30 dni, 100 jednostek dystansu) nie należą do żadnej klasy. Przyjęto interpretację, że klasy są
+rozłączne i zupełne („nie mniej niż 30 dni” oznacza Not Urgent). Podpowiedź „must be after 1900” w polu Year oznacza,
+że najmniejszą poprawną wartością jest 1901. Obie niejednoznaczności odnotowano jako defekty w podstawie testów
+(rozdz.~\ref{sec:defekty}).

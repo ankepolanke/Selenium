@@ -1,0 +1,131 @@
+\section{Wyniki LLM-as-a-Judge}
+\label{sec:llm}
+
+\subsection{Cel i zakres oceny}
+
+Testy automatyczne weryfikują zachowanie aplikacji, a axe-core (NFT-04) wykrywa naruszenia WCAG możliwe do
+sprawdzenia regułą. Część cech jakości interfejsu wymaga jednak interpretacji: czy użytkownik wie, w jakim stanie jest
+system, czy terminologia jest zrozumiała, czy formularz zapobiega błędom. Moduł \emph{LLM-as-a-Judge} ocenia je
+powtarzalnie według jawnej rubryki opartej na heurystykach Nielsena i zasadach WCAG 2.1, a wynik zawiera dowody,
+uzasadnienie i rekomendacje (rys.~\ref{fig:llm}).
+
+\begin{figure}[H]
+\centering
+\input{diagramy/llm_judge}
+\caption{LLM-as-a-Judge: po co, na co i jak. Łańcuch dostawców przekazuje widok kolejnemu modelowi, gdy poprzedni
+nie zwróci poprawnej oceny.}
+\label{fig:llm}
+\end{figure}
+
+\subsection{Architektura powtarzalnego rozwiązania}
+
+\begin{xltabular}{\linewidth}{@{}P{3.9cm}L@{}}
+\toprule
+\textbf{Element} & \textbf{Rola i decyzja projektowa} \\
+\midrule
+\endhead
+\code{capture.py} & Tworzy pojazd \ui{DW JUDGE} z 8 tankowaniami (przez API), otwiera 4 widoki w Chrome i zapisuje zrzut
+ekranu, uproszczony DOM (widoczne nagłówki, przyciski, łącza, pola z etykietami, obrazy z \code{alt}, nagłówki
+kolumn, odznaki, do 5 wierszy tabel) i \code{meta.json} (cel widoku, URL, rozmiar obszaru strony). \\
+\code{judge\_prompt.txt} & Osobny plik promptu (zał.~\ref{zal:prompt}): rola oceniającego, zasady korzystania
+z materiału dowodowego, procedura, skala, rubryka 7 wymiarów z kotwicami, zasady odpowiedzi. \\
+\code{rubric.json}, \code{verdict.schema.json} & Wersja rubryki, wagi i etykiety skali; schemat JSON odpowiedzi
+(wymagane pola, 7 wymiarów, \code{score} 0--5, \code{severity} 0--4, \code{task\_status}). \\
+\code{providers.py} & Jednolity interfejs trzech API (Anthropic, OpenAI, Gemini). Format odpowiedzi wymusza
+mechanizm \emph{structured outputs} danego API; błędy są dzielone na przejściowe (429, 5xx, sieć: ponowienie)
+i trwałe (400--404, np. brak środków: przejście do kolejnego dostawcy). \\
+\code{judge.py} & Składa prompt, wywołuje łańcuch dostawców, waliduje odpowiedź lokalnie pełnym schematem
+(\code{jsonschema}) i regułami (\code{view\_id}, komplet i kolejność wymiarów), powtarza ocenę 3 razy, agreguje
+wyniki i zapisuje \code{summary.\{md,json,csv\}}, \code{result.json} każdego widoku, surowe odpowiedzi
+i SHA-256 promptu. \\
+\bottomrule
+\end{xltabular}
+
+Powtarzalność zapewniają: stały prompt i rubryka z numerem wersji, skrót SHA-256 pełnego wejścia (prompt
+systemowy, prompt widoku i obraz), wymuszony schemat odpowiedzi, trzy niezależne oceny każdego widoku u tego samego
+dostawcy (mediana i rozrzut zamiast pojedynczej oceny), zapis modelu, który faktycznie odpowiedział, oraz zapis
+surowych odpowiedzi do audytu.
+
+\paragraph{Łańcuch dostawców.} Dostawca główny (\code{LLM\_PROVIDER}) jest próbowany jako pierwszy, a za nim
+pozostali w kolejności Anthropic, OpenAI, Gemini, o ile mają klucz API w \code{.env}. Próba kończy się statusem
+„Zadanie nie udane”, gdy: API zwróci błąd konta lub konfiguracji (taki dostawca nie dostaje kolejnych widoków),
+trzy próby jednego powtórzenia zakończą się błędem przejściowym lub odpowiedzią niezgodną ze schematem, albo model
+sam zwróci \code{"task\_status": "Zadanie nie udane"}, bo materiał nie pozwala ocenić widoku. Wtedy widok przechodzi
+do następnego dostawcy. Przebieg kończy się niepowodzeniem (kod wyjścia 1) dopiero wtedy, gdy żaden dostawca
+nie ocenił któregoś widoku.
+
+\begin{lstlisting}[language=Python,caption={Iteracja po łańcuchu dostawców dla jednego widoku (\code{judge.py}, skrót).},label={lst:fallback}]
+for name, model in chain:
+    try:
+        provider = pool.get(name, model)
+    except JudgeConfigurationError as error:
+        record["attempts"].append({"provider": name, "requested_model": model,
+                                   "status": TASK_FAILED, "error": str(error), "runs": [], "failures": []})
+        continue
+    attempt = evaluate_with_provider(provider, view, system_prompt, rubric, validator, schema, repeats,
+                                     view_output / f"{name}_{model}")
+    if attempt.pop("disable_provider", False):
+        pool.disabled[name] = attempt["error"]
+    record["attempts"].append(attempt)
+    if attempt["status"] == TASK_SUCCEEDED:
+        record.update({"status": TASK_SUCCEEDED, "runs": attempt["runs"], "evaluated_by": {
+            "provider": name, "requested_model": model,
+            "served_models": sorted({str(run["metadata"].get("served_model")) for run in attempt["runs"]})}})
+        break
+\end{lstlisting}
+
+\subsection{Rubryka, metody i heurystyki}
+
+Rubryka (wersja 1.0) ma 7 wymiarów o równych wagach. Wymiary D1--D5 opierają się na heurystykach użyteczności
+Nielsena, D6--D7 na zasadach WCAG 2.1 (postrzegalność, funkcjonalność i zrozumiałość). Pełne kotwice skali
+znajdują się w prompcie (zał.~\ref{zal:prompt}).
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{0.7cm}P{3.4cm}P{2.6cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Wymiar} & \textbf{Źródło} & \textbf{Pytanie kontrolne} \\
+\midrule
+\endhead
+D1 & Widoczność stanu systemu & Nielsen N1 & Czy użytkownik wie, gdzie jest, co jest aktywne i jaki jest stan danych? \\
+D2 & Zgodność z rzeczywistością i językiem użytkownika & Nielsen N2 & Czy terminologia, jednostki, formaty dat i kwot są zrozumiałe dla kierowcy? \\
+D3 & Spójność i standardy & Nielsen N4 & Czy etykiety, przyciski, kolory i układ są spójne i zgodne z konwencjami? \\
+D4 & Zapobieganie błędom i pomoc w ich naprawie & Nielsen N5, N9 & Czy widok zapobiega błędom (podpowiedzi, pola wymagane, potwierdzenia) i pomaga je naprawić? \\
+D5 & Rozpoznawanie zamiast przypominania; estetyka i minimalizm & Nielsen N6, N8 & Czy akcje i informacje są widoczne, a układ nie zawiera zbędnych elementów? \\
+D6 & Postrzegalność & WCAG 2.1: 1.1.1, 1.3.1, 1.4.3, 1.4.11 & Czy treści nietekstowe mają alternatywy, struktura jest semantyczna, a kontrast wystarczający? \\
+D7 & Funkcjonalność i zrozumiałość & WCAG 2.1: 2.4.4, 2.4.6, 2.4.7, 3.3.1, 3.3.2, 4.1.2 & Czy elementy interaktywne mają dostępne nazwy, a etykiety i instrukcje opisują cel? \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{table}[H]
+\centering\small
+\caption{Skala ocen wymiarów i skala ważności problemów.}
+\label{tab:skala}
+\begin{tabular}{@{}cp{6.4cm}@{\hspace{1.2cm}}cp{3.6cm}@{}}
+\toprule
+\textbf{Ocena} & \textbf{Kotwica (wspólna dla wymiarów)} & \textbf{Ważność} & \textbf{Problem (Nielsen)} \\
+\midrule
+5 & Wzorcowe: brak problemów o ważności $\geq 2$ & 0 & brak problemu \\
+4 & Dobre: najwyżej problemy kosmetyczne lub jeden drobny & 1 & kosmetyczny \\
+3 & Akceptowalne: kilka drobnych albo jeden poważny o ograniczonym zasięgu & 2 & drobny \\
+2 & Słabe: poważne problemy utrudniające zadanie & 3 & poważny \\
+1 & Krytycznie niewystarczające: problem o ważności 4 lub wiele poważnych & 4 & katastrofa użyteczności \\
+0 & Nie do oceny na podstawie materiału (z uzasadnieniem) & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Zastosowane metody i heurystyki:
+\begin{itemize}
+  \item \textbf{Najpierw dowody, potem ocena.} Dla każdego wymiaru model cytuje dosłownie elementy zrzutu lub DOM,
+        wypisuje problemy z ważnością i odwołaniem (heurystyka lub kryterium WCAG), uzasadnia ocenę kotwicami skali,
+        dopiero potem wystawia ocenę i podaje jedną rekomendację.
+  \item \textbf{Kalibracja.} Ocena 5 ma być rzadka; ten sam problem obniża ocenę tylko w wymiarze, do którego
+        merytorycznie należy; widoczności fokusu (WCAG 2.4.7) nie ocenia się ze statycznego zrzutu.
+  \item \textbf{Ograniczenie materiału dowodowego.} Model nie zakłada istnienia elementów, których nie ma na zrzucie
+        ani w DOM, i nie ocenia poprawności danych liczbowych, tylko sposób prezentacji.
+  \item \textbf{Agregacja.} Wynik wymiaru to mediana z 3 ocen (oceny 0 są pomijane), stabilność to rozrzut
+        $\max - \min \leq 1$, ocena łączna widoku to średnia ważona median.
+\end{itemize}
+
+\input{sekcje/07b_llm_wyniki}

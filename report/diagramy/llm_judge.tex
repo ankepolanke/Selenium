@@ -1,0 +1,51 @@
+% LLM-as-a-Judge: po co, na co i jak (przepływ z łańcuchem dostawców).
+\begin{tikzpicture}[
+  font=\footnotesize,
+  node distance=4.5mm,
+  q/.style={draw, rounded corners=3pt, align=left, text width=4.1cm, fill=orange!8, inner sep=4pt},
+  qh/.style={font=\small\bfseries, anchor=south west, inner sep=1pt},
+  krok/.style={draw, rounded corners=2pt, align=center, text width=6.2cm, fill=blue!6, minimum height=9mm, inner sep=3pt},
+  prov/.style={draw, rounded corners=2pt, align=center, text width=2.45cm, fill=green!8, minimum height=10mm, inner sep=2pt, font=\scriptsize},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, inner sep=1pt, fill=white}
+]
+% Kolumna "Jak?"
+\node[krok] (cap) at (7.6,0) {\textbf{1. Przechwycenie widoku} (\texttt{capture.py})\\zrzut PNG, uproszczony DOM, \texttt{meta.json}};
+\node[qh] at ([yshift=1mm]cap.north west) {Jak?};
+\node[krok, below=of cap] (prm) {\textbf{2. Prompt} (\texttt{judge\_prompt.txt})\\rubryka D1--D7, kotwice skali 1--5, procedura:\\dowody → problemy → uzasadnienie → ocena};
+\node[prov, below=11mm of prm] (gpt) {OpenAI\\\texttt{gpt-6.2-astra}};
+\node[prov, left=3mm of gpt] (ant) {Anthropic\\\texttt{claude-opus-5-5}};
+\node[prov, right=3mm of gpt] (gem) {Google\\\texttt{gemini-3.8-flash}};
+\draw[arr] (ant) -- (gpt);
+\draw[arr] (gpt) -- (gem);
+\node[font=\scriptsize\bfseries, above=1.5mm of gpt] (chtitle) {3. Łańcuch dostawców (structured outputs JSON)};
+\node[draw, dashed, rounded corners=3pt, inner sep=3pt, fit=(ant)(gpt)(gem)(chtitle)] (chain) {};
+\node[font=\scriptsize, align=center, text width=7.4cm, below=1mm of chain] (chnote)
+  {próba nieudana (błąd API, brak środków, JSON niezgodny ze schematem, „Zadanie nie udane”) → widok trafia do kolejnego dostawcy z kluczem w \texttt{.env}};
+\node[krok, below=4mm of chnote] (val) {\textbf{4. Walidacja}: schemat JSON (\texttt{jsonschema}),\\\texttt{view\_id}, komplet i kolejność D1--D7};
+\node[krok, below=of val] (rep) {\textbf{5. Powtórzenia}: 3 niezależne oceny widoku\\u jednego dostawcy (bez mieszania modeli)};
+\node[krok, below=of rep] (agg) {\textbf{6. Agregacja}: mediana i rozrzut każdego wymiaru,\\ocena łączna, stabilność (rozrzut $\leq 1$)};
+\node[krok, below=of agg, fill=gray!12] (out) {\textbf{Wynik}: \texttt{summary.md/.json/.csv},\\\texttt{result.json} (kto ocenił, przebieg prób)};
+
+\draw[arr] (cap) -- (prm);
+\draw[arr] (prm) -- (chain);
+\draw[arr] (chnote) -- (val);
+\draw[arr] (val) -- (rep);
+\draw[arr] (rep) -- (agg);
+\draw[arr] (agg) -- (out);
+\draw[arr, dashed] (val.east) -- ++(1.7,0) |- node[lbl, pos=0.25, right, align=left] {ponowienie\\(maks. 3)} (chain.east);
+
+% Kolumna "Po co?" i "Na co?"
+\node[q, anchor=north west] (why) at (-1.6,0.45) {Ocena jakości UI/UX i dostępności, której nie da się wyrazić asercją: heurystyki Nielsena (N1, N2, N4--N6, N8, N9) i kryteria WCAG 2.1 wymagające interpretacji. Uzupełnia NFT-04 (axe-core) o~uzasadnienie i rekomendacje poprawy.};
+\node[qh] at ([yshift=1mm]why.north west) {Po co?};
+\node[q, below=10mm of why.south west, anchor=north west] (what) {4 widoki LubeLoggera:\\
+\textbullet\ strona logowania (:8081),\\
+\textbullet\ Garaż (lista pojazdów),\\
+\textbullet\ formularz \ui{Add New Vehicle},\\
+\textbullet\ zakładka \ui{Fuel} pojazdu.\\
+Wejście: zrzut ekranu, uproszczony DOM, cel widoku.};
+\node[qh] at ([yshift=1mm]what.north west) {Na co?};
+\node[q, below=10mm of what.south west, anchor=north west, fill=gray!8] (who) {Wynik: ocena 1--5 w~7 wymiarach z~dowodami, lista problemów z~ważnością 0--4 (Nielsen), rekomendacje; ocena łączna to średnia ważona median.};
+\node[qh] at ([yshift=1mm]who.north west) {Co otrzymujemy?};
+
+\end{tikzpicture}

@@ -1,0 +1,17 @@
+\section{Prompt LLM-as-a-Judge}
+\label{zal:prompt}
+
+Prompt jest przechowywany jako osobny plik \code{llm\_judge/\allowbreak judge\_prompt.txt} (kopia:
+\code{report/\allowbreak zalaczniki/\allowbreak judge\_prompt.txt}). Sekcja \code{\#\#\# SYSTEM} jest instrukcją systemową, a sekcja
+\code{\#\#\# USER} szablonem wiadomości użytkownika, w którym \code{judge.py} podstawia znaczniki
+\code{\{\{...\}\}} danymi widoku z \code{meta.json} i uproszczonym DOM. Zrzut ekranu jest dołączany do tej samej
+wiadomości jako obraz PNG.
+
+\lstinputlisting[language={},numbers=left,caption={Plik \code{judge\_prompt.txt}.},label={lst:prompt}]{zalaczniki/judge_prompt.txt}
+
+\section{Rubryka i schemat odpowiedzi}
+\label{zal:rubryka}
+
+\lstinputlisting[language={},caption={Plik \code{rubric.json} (wagi wymiarów i etykiety skali).},label={lst:rubric}]{zalaczniki/rubric.json}
+
+\lstinputlisting[language={},caption={Plik \code{schema/verdict.schema.json} (schemat werdyktu).},label={lst:schema}]{zalaczniki/verdict.schema.json}

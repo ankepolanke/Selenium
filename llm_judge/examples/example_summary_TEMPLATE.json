@@ -1,0 +1,189 @@
+{
+  "_note": "SZABLON, NIE WYNIK. Pokazuje strukturę pliku results/judge/runs/<znacznik>_<dostawcy>/summary.json. Obok powstają summary.csv i summary.md (tabela do raportu), a w katalogu każdego widoku result.json z przebiegiem prób u dostawców. Ocena łączna to średnia ważona median wymiarów (wagi z rubric.json, wymiary z oceną 0 we wszystkich powtórzeniach są pomijane). Widok, którego nie ocenił żaden dostawca z łańcucha, trafia do 'failed_views' i ustawia 'status' całego przebiegu na „Zadanie nie udane”.",
+  "status": "[WSTAW_STATUS: Zadanie udane | Zadanie nie udane]",
+  "providers_chain": [
+    {
+      "provider": "[WSTAW_DOSTAWCE_1]",
+      "model": "[WSTAW_MODEL_1]"
+    },
+    {
+      "provider": "[WSTAW_DOSTAWCE_2]",
+      "model": "[WSTAW_MODEL_2]"
+    }
+  ],
+  "repeats": "[WSTAW_LICZBE_POWTORZEN]",
+  "rubric_version": "1.0",
+  "started_at": "[WSTAW_CZAS_STARTU]",
+  "dry_run": false,
+  "views": [
+    {
+      "view_id": "[WSTAW_ID_WIDOKU]",
+      "view_name": "[WSTAW_NAZWE_WIDOKU]",
+      "status": "Zadanie udane",
+      "evaluated_by": {
+        "provider": "[WSTAW_DOSTAWCE_KTORY_OCENIL]",
+        "requested_model": "[WSTAW_ZADANY_MODEL]",
+        "served_models": [
+          "[WSTAW_MODEL_KTORY_ODPOWIEDZIAL]"
+        ]
+      },
+      "valid_runs": "[WSTAW_LICZBE_POPRAWNYCH_WERDYKTOW]",
+      "failed_attempts": "[WSTAW_LICZBE_NIEUDANYCH_PROB]",
+      "provider_attempts": [
+        {
+          "provider": "[WSTAW_DOSTAWCE_1]",
+          "requested_model": "[WSTAW_MODEL_1]",
+          "status": "Zadanie nie udane",
+          "error": "[WSTAW_PRZYCZYNE, np. HTTP 400: credit balance is too low]",
+          "valid_runs": 0,
+          "failed_attempts": "[WSTAW_LICZBE_NIEUDANYCH_PROB]"
+        },
+        {
+          "provider": "[WSTAW_DOSTAWCE_2]",
+          "requested_model": "[WSTAW_MODEL_2]",
+          "status": "Zadanie udane",
+          "error": null,
+          "valid_runs": "[WSTAW_LICZBE_POPRAWNYCH_WERDYKTOW]",
+          "failed_attempts": "[WSTAW_LICZBE_NIEUDANYCH_PROB]"
+        }
+      ],
+      "overall_weighted_median_score": "[WSTAW_OCENE_LACZNA]",
+      "stability_share": "[WSTAW_UDZIAL_STABILNYCH_WYMIAROW]",
+      "issues_by_severity": {
+        "0": "[WSTAW_LICZBE_PROBLEMOW_WAGI_0]",
+        "1": "[WSTAW_LICZBE_PROBLEMOW_WAGI_1]",
+        "2": "[WSTAW_LICZBE_PROBLEMOW_WAGI_2]",
+        "3": "[WSTAW_LICZBE_PROBLEMOW_WAGI_3]",
+        "4": "[WSTAW_LICZBE_PROBLEMOW_WAGI_4]"
+      },
+      "dimensions": [
+        {
+          "id": "D1_visibility_of_status",
+          "name": "Widoczność stanu systemu",
+          "source": "Nielsen N1",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D2_match_real_world",
+          "name": "Zgodność z rzeczywistością i językiem użytkownika",
+          "source": "Nielsen N2",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D3_consistency_standards",
+          "name": "Spójność i standardy",
+          "source": "Nielsen N4",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D4_error_prevention_recovery",
+          "name": "Zapobieganie błędom i pomoc w ich naprawie",
+          "source": "Nielsen N5, N9",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D5_recognition_minimalist_design",
+          "name": "Rozpoznawanie zamiast przypominania; estetyka i minimalizm",
+          "source": "Nielsen N6, N8",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D6_wcag_perceivable",
+          "name": "Postrzegalność (dostępność)",
+          "source": "WCAG 2.1: 1.1.1, 1.3.1, 1.4.3, 1.4.11",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        },
+        {
+          "id": "D7_wcag_operable_understandable",
+          "name": "Funkcjonalność i zrozumiałość (dostępność)",
+          "source": "WCAG 2.1: 2.4.4, 2.4.6, 2.4.7, 3.3.1, 3.3.2, 4.1.2",
+          "scores": [
+            "[WSTAW_OCENE_POWT_1]",
+            "[WSTAW_OCENE_POWT_2]",
+            "[WSTAW_OCENE_POWT_3]"
+          ],
+          "not_assessable_runs": "[WSTAW_LICZBE_OCEN_0]",
+          "median": "[WSTAW_MEDIANE]",
+          "min": "[WSTAW_MIN]",
+          "max": "[WSTAW_MAX]",
+          "spread": "[WSTAW_ROZRZUT_MAX-MIN]",
+          "stable": "[WSTAW_true_JESLI_ROZRZUT<=1]"
+        }
+      ]
+    }
+  ],
+  "failed_views": [
+    {
+      "view_id": "[WSTAW_ID_WIDOKU_NIEOCENIONEGO]",
+      "view_name": "[WSTAW_NAZWE_WIDOKU]",
+      "status": "Zadanie nie udane",
+      "provider_attempts": [
+        "[WSTAW_PROBY_JAK_WYZEJ]"
+      ]
+    }
+  ],
+  "prompt_sha256": {
+    "[WSTAW_ID_WIDOKU]": "[WSTAW_SKROT_SHA256_PROMPTU]"
+  },
+  "finished_at": "[WSTAW_CZAS_ZAKONCZENIA]"
+}

@@ -1,0 +1,36 @@
+# Kontekst budowania obrazu: tylko kod i konfiguracja testów.
+# docker-compose.yml używa gotowych obrazów (LubeLogger, Selenium), więc ten plik
+# ma znaczenie dopiero przy budowaniu własnego obrazu z tego katalogu.
+.git/
+.gitignore
+.gitattributes
+.dockerignore
+
+.venv/
+venv/
+vevn/
+venv]/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+.env
+.env.*
+!.env.example
+
+results/
+results_*/
+nohup.out
+*.log
+
+report/
+report_overleaf*.zip
+lubelogger-qa-etap3/
+
+.idea/
+.vscode/
+*.swp
+.DS_Store

@@ -1,0 +1,195 @@
+\section{Wprowadzenie i cel projektu}
+\label{sec:wprowadzenie}
+
+\subsection{Kontekst i uzasadnienie wyboru aplikacji}
+
+\textbf{LubeLogger} (\url{https://github.com/hargata/lubelog}, licencja MIT) to samodzielnie hostowana aplikacja webowa
+open source do prowadzenia rejestru eksploatacji pojazdów: tankowań, serwisów, napraw, opłat, odczytów licznika
+i przypomnień o zbliżających się czynnościach obsługowych. Aplikacja ma logikę biznesową po stronie serwera
+(ASP.NET Core MVC, C\#), własną bazę danych (LiteDB lub PostgreSQL) oraz publiczne REST API, więc spełnia warunek
+aplikacji z logiką aplikacyjną, a nie tylko strony internetowej. Przedmiotem testów jest wersja 1.7.5
+(obraz Docker \code{hargata/lubelogger:v1.7.5}, commit \code{b515838}).
+
+Uzasadnienie wyboru:
+\begin{itemize}
+  \item \textbf{Skutki awarii dotyczą bezpieczeństwa i pieniędzy.} Błędna klasyfikacja pilności przypomnienia
+        (wymiana oleju, przegląd techniczny, ubezpieczenie OC) może doprowadzić do pominięcia obowiązkowej czynności,
+        a błędne obliczenie zużycia paliwa lub kosztów prowadzi do złych decyzji użytkownika.
+  \item \textbf{Obliczenia i reguły z wyraźnymi granicami} (progi pilności w dniach i kilometrach, odroczone obliczanie
+        zużycia przy tankowaniu częściowym) pozwalają zastosować czarnoskrzynkowe techniki testowania: podział na klasy
+        równoważności, analizę wartości brzegowych, testowanie w oparciu o tablicę decyzyjną i testowanie przejść
+        pomiędzy stanami.
+  \item \textbf{Niszowość.} Projekt ma około 3 tys. gwiazdek w serwisie GitHub, co ogranicza ryzyko powielenia
+        przedmiotu testów przez inne zespoły.
+  \item \textbf{Powtarzalne środowisko testowe.} Aplikacja uruchamia się jednym kontenerem Docker, a dwie instancje
+        (z uwierzytelnianiem i bez) można odtwarzać przed każdym przebiegiem testów.
+\end{itemize}
+
+\subsection{Cel projektu}
+
+Celem projektu jest opracowanie \textbf{strategii testów} i realizacja \textbf{kampanii testowej} dla aplikacji
+LubeLogger 1.7.5. Kampania obejmuje analizę produktu, zaprojektowanie przypadków testowych funkcjonalnych
+i niefunkcjonalnych, ich automatyzację (Robot Framework z SeleniumLibrary oraz Python), wykonanie testów, ocenę UI/UX
+wybranych widoków metodą \emph{LLM-as-a-Judge} oraz przygotowanie niniejszego raportu z testów.
+
+\subsection{Cele testowania}
+
+Cele dobrano spośród typowych celów testowania wskazanych w sylabusie ISTQB CTFL v4.0.1 (rozdz.~1.1.1).
+
+\begin{xltabular}{\linewidth}{@{}P{1.1cm}P{5.2cm}L@{}}
+\toprule
+\textbf{ID} & \textbf{Cel testowania} & \textbf{Sposób realizacji} \\
+\midrule
+\endhead
+CT-1 & Powodowanie awarii i znajdowanie defektów & Przypadki z analizy wartości brzegowych, tablic decyzyjnych i zgadywania błędów skierowane w granice reguł biznesowych \\
+CT-2 & Weryfikacja spełnienia wyspecyfikowanych wymagań & Wyrocznia testowa oparta na dokumentacji (\url{https://docs.lubelogger.com}) i podpowiedziach w UI \\
+CT-3 & Zapewnienie wymaganego pokrycia przedmiotu testów & 100\% pokrycia funkcji o priorytecie \emph{Must} i \emph{Should} (macierz śledzenia, rozdz.~\ref{sec:macierz}) \\
+CT-4 & Obniżenie poziomu ryzyka związanego z niedostateczną jakością & Priorytety przypadków wynikają z analizy ryzyka produktowego (rozdz.~\ref{sec:ryzyko}) \\
+CT-5 & Ocena wybranych charakterystyk jakościowych ISO/IEC 25010:2023 & Testy niefunkcjonalne: wydajność, zabezpieczenia, zdolność interakcji (dostępność) \\
+CT-6 & Dostarczenie interesariuszom informacji do świadomych decyzji & Raport z testów z wynikami, listą defektów i rekomendacjami \\
+CT-7 & Budowanie zaufania do jakości przedmiotu testów & Automatyczny zestaw testów regresji uruchamiany jednym poleceniem \\
+\bottomrule
+\end{xltabular}
+
+\subsection{Zakres prac}
+
+\paragraph{W zakresie:}
+\begin{itemize}
+  \item funkcje F01--F15 z analizy produktu (rozdz.~\ref{sec:analiza}), z naciskiem na funkcje \emph{Must} i \emph{Should};
+  \item testowanie dynamiczne na poziomach: \textbf{testowanie systemowe} (scenariusze end-to-end w UI),
+        \textbf{testowanie integracji modułów} (REST API, przepływ API → baza danych → UI) oraz
+        \textbf{testowanie akceptacyjne} (scenariusz oparty na przypadku użycia);
+  \item testowanie funkcjonalne (15 przypadków, w tym 13 w UI z użyciem Selenium) i niefunkcjonalne (4 przypadki
+        wg ISO/IEC 25010:2023, w tym 2 z charakterystyki \emph{wydajność});
+  \item ocena UI/UX czterech widoków modułem \emph{LLM-as-a-Judge} według rubryki (strona logowania, Garaż,
+        formularz \ui{Add New Vehicle}, zakładka \ui{Fuel} pojazdu);
+  \item testowanie statyczne podstawy testów (przegląd dokumentacji i podpowiedzi UI pod kątem niejednoznaczności).
+\end{itemize}
+
+\paragraph{Poza zakresem (z uzasadnieniem):}
+\begin{itemize}
+  \item funkcje oznaczone w MoSCoW jako \emph{Won't} (logowanie OIDC, powiadomienia e-mail, webhooki, tryb kiosku,
+        mapy pojazdu, inspekcje i wyposażenie), ponieważ wymagają usług zewnętrznych lub nie wpływają na główne
+        ryzyka produktowe;
+  \item testowanie modułowe kodu C\#, ponieważ projekt dotyczy testów czarnoskrzynkowych aplikacji przeglądarkowej;
+  \item testy kompatybilności na urządzeniach mobilnych i w przeglądarkach innych niż Chrome;
+  \item testy obciążeniowe publicznej instancji \code{demo.lubelogger.com} (cudza infrastruktura); testy wydajnościowe
+        wykonano wyłącznie w lokalnym środowisku testowym.
+\end{itemize}
+
+\subsection{Strategia testów}
+\label{sec:strategia}
+
+Przyjęto \textbf{strategię analityczną opartą na ryzyku}, uzupełnioną o podejście \textbf{metodyczne}
+(charakterystyki jakościowe ISO/IEC 25010:2023 jako lista kontrolna dla testów niefunkcjonalnych) oraz podejście
+\textbf{nastawione na regresję} (automatyzacja wszystkich przypadków, aby zestaw można było uruchamiać wielokrotnie).
+
+\begin{xltabular}{\linewidth}{@{}P{3.6cm}L@{}}
+\toprule
+\textbf{Element strategii} & \textbf{Decyzja} \\
+\midrule
+\endhead
+Poziomy testów & Testowanie systemowe (główny poziom), testowanie integracji modułów (API), testowanie akceptacyjne (FT-09) \\
+Typy testów & Testowanie funkcjonalne i niefunkcjonalne; przypadki projektowane czarnoskrzynkowo; zautomatyzowany zestaw pełni rolę zestawu testów regresji \\
+Techniki czarnoskrzynkowe & Podział na klasy równoważności, analiza wartości brzegowych (2- i 3-wartościowa), testowanie w oparciu o tablicę decyzyjną, testowanie przejść pomiędzy stanami, testowanie oparte na przypadkach użycia, testowanie CRUD \\
+Techniki oparte na doświadczeniu & Zgadywanie błędów (atak usterek), testowanie w oparciu o listę kontrolną (reguły WCAG w axe-core), testowanie eksploracyjne podczas analizy \\
+Automatyzacja UI & Python + Robot Framework + SeleniumLibrary, wzorzec Page Object (plik \code{.resource} na widok lub moduł), osobne pliki zmiennych \\
+Automatyzacja API i NFT & Robot Framework RequestsLibrary (FT-14, FT-15); Python: \code{requests} i \code{pytest} (NFT-03), Locust (NFT-02), Selenium + Navigation Timing API (NFT-01), Selenium + axe-core (NFT-04) \\
+Ocena UX & Moduł \emph{LLM-as-a-Judge} (Python): zrzut ekranu i uproszczony DOM, osobny plik promptu \code{judge\_prompt.txt}, rubryka 7 wymiarów (heurystyki Nielsena, WCAG 2.1), wynik w JSON zgodny ze schematem \\
+Dane testowe & Każdy przypadek tworzy własny pojazd i dane (przez UI lub REST API jako przygotowanie danych) i usuwa je po zakończeniu, aby przypadki były \textbf{niezależne} i \textbf{powtarzalne} \\
+Wyrocznia testowa & Dokumentacja produktu, podpowiedzi i etykiety UI, kontrakt REST API (\code{/api}); dla zgadywania błędów: uzasadnione oczekiwania użytkownika \\
+\bottomrule
+\end{xltabular}
+
+Zastosowanie zasad testowania: ponieważ \textbf{testowanie gruntowne jest niemożliwe}, liczbę danych wejściowych
+zredukowano technikami podziału na klasy równoważności i analizy wartości brzegowych; ponieważ \textbf{defekty mają
+tendencję do kumulowania się}, najwięcej przypadków skierowano w moduły z największą liczbą reguł (przypomnienia,
+paliwo); aby ograniczyć \textbf{paradoks pestycydów}, zestaw uzupełniono o zgadywanie błędów i ocenę LLM; zgodnie
+z zasadą, że \textbf{testowanie zależy od kontekstu}, priorytety wynikają z ryzyka dla właściciela pojazdu.
+
+Czynności procesu testowego (CTFL v4.0.1, rozdz.~1.4.1) rozłożono na etapy projektu
+(rys.~\ref{fig:proces}).
+
+\begin{figure}[H]
+\centering
+\input{diagramy/proces_testowy}
+\caption{Proces testowy w projekcie: czynności testowe CTFL v4.0.1, etapy projektu i produkty pracy (testalia).}
+\label{fig:proces}
+\end{figure}
+
+\subsection{Podstawa testów, przedmiot testów i środowisko testowe}
+
+\textbf{Podstawa testów:} dokumentacja użytkownika \url{https://docs.lubelogger.com} (m.in. \emph{Reminders},
+\emph{Fuel Records}, \emph{Authentication}, \emph{API}), podpowiedzi i etykiety formularzy UI, dokumentacja REST API
+dostępna w aplikacji pod \code{/api} oraz repozytorium źródłowe (wyłącznie do ustalenia identyfikatorów elementów
+i do analizy przyczyn awarii).
+
+\textbf{Środowisko testowe} opisano w rozdz.~\ref{sec:srodowisko} (wersje narzędzi odczytane z pliku
+\code{environment.json} przebiegu). Strefa czasowa kontenerów (\code{TZ=Europe/Warsaw}) jest zgodna z hostem,
+ponieważ pilność przypomnień zależy od bieżącej daty serwera; przy rozbieżności stref czasowych przypadki FT-07
+i FT-08 byłyby niepowtarzalne.
+
+\subsection{Analiza ryzyka produktowego}
+\label{sec:ryzyko}
+
+Poziom ryzyka = prawdopodobieństwo (1--3) × wpływ (1--3). Priorytet przypadku testowego wynika z poziomu
+najwyższego powiązanego ryzyka i z priorytetu MoSCoW funkcji: \textbf{Wysoki}, gdy poziom ryzyka $\geq 6$ albo
+przypadek weryfikuje podstawową ścieżkę funkcji \emph{Must}; \textbf{Średni}, gdy poziom ryzyka wynosi 3--4 albo
+funkcja ma priorytet \emph{Should}; \textbf{Niski} w pozostałych przypadkach.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{0.7cm}LC{0.4cm}C{0.4cm}C{1.35cm}P{1.6cm}P{3.0cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Ryzyko produktowe} & \textbf{P} & \textbf{W} & \textbf{Poziom} & \textbf{Funkcje} & \textbf{Przypadki łagodzące} \\
+\midrule
+\endhead
+R1 & Błędna klasyfikacja pilności przypomnienia, użytkownik pomija obowiązkowy serwis lub opłatę & 2 & 3 & 6 & F03, F06 & FT-06, FT-07, FT-08, FT-09 \\
+R2 & Nieuprawniony dostęp do danych pojazdów (UI lub API) & 2 & 3 & 6 & F05, F09 & FT-12, FT-13, NFT-03 \\
+R3 & Błędne obliczenie zużycia paliwa lub kosztów & 2 & 2 & 4 & F02, F08 & FT-04, FT-05, FT-14 \\
+R4 & Akceptacja niepoprawnych danych (utrata integralności danych) & 2 & 2 & 4 & F01, F02, F09 & FT-02, FT-04, FT-15 \\
+R5 & Zbyt długi czas odpowiedzi przy rosnącej liczbie rekordów & 2 & 2 & 4 & F02, F08, F09 & NFT-01, NFT-02 \\
+R6 & Bariery dostępności dla osób z niepełnosprawnościami & 2 & 2 & 4 & widoki UI & NFT-04, ocena LLM \\
+R7 & Utrata lub niezamierzona zmiana danych przy edycji lub usuwaniu & 1 & 3 & 3 & F01, F04 & FT-01, FT-03 \\
+R8 & Niepoprawne przejścia stanów zadania w plannerze, brak utworzenia rekordu & 1 & 2 & 2 & F07, F04 & FT-10 \\
+R9 & Wyszukiwanie nie odnajduje rekordów lub zwraca wyniki fałszywie dodatnie & 2 & 1 & 2 & F12, F15 & FT-11 \\
+\bottomrule
+\end{xltabular}
+}
+
+\paragraph{Ryzyka projektowe i działania łagodzące.}
+
+\begin{xltabular}{\linewidth}{@{}P{6.2cm}L@{}}
+\toprule
+\textbf{Ryzyko projektowe} & \textbf{Działanie łagodzące} \\
+\midrule
+\endhead
+Niestabilne (\emph{flaky}) testy UI z powodu ładowania zakładek i modali przez AJAX & Jawne oczekiwania (\code{Wait Until Element Is Visible}, \code{Wait Until Modal Is Open}), brak \code{Sleep}, słowa kluczowe Page Object dla modali \\
+Zależność wyników od daty i strefy czasowej & Daty względne liczone od bieżącej daty serwera, \code{TZ} kontenera zgodne z hostem \\
+Wzajemny wpływ przypadków przez współdzielone dane & Osobny pojazd na przypadek, sprzątanie w \code{Suite Teardown}, osobny kontener dla uwierzytelniania, reset kontenerów przed przebiegiem (\code{run.py}) \\
+Niedeterminizm, koszt i dostępność modelu LLM & Trzy powtórzenia oceny i mediana, wymuszony schemat JSON, zapis modelu i SHA-256 promptu w wyniku, łańcuch zapasowych dostawców (rozdz.~\ref{sec:llm}) \\
+Zmiana wersji aplikacji w trakcie projektu & Przypięcie wersji obrazu Docker (\code{v1.7.5}) w \code{docker-compose.yml} \\
+\bottomrule
+\end{xltabular}
+
+\subsection{Kryteria wejścia i wyjścia}
+
+\textbf{Kryteria wejścia:} środowisko testowe uruchomione (\code{GET /health} zwraca \code{"status":"pass"} dla obu
+instancji), wersja aplikacji 1.7.5, przypadki testowe po przeglądzie, dane testowe możliwe do utworzenia przez API.
+
+\textbf{Kryteria wyjścia:} wykonano 100\% zaplanowanych przypadków (19) oraz ocenę LLM dla co najmniej 3 widoków;
+każdy przypadek ma rzeczywisty rezultat i status (zaliczony, niezaliczony, zablokowany); każda awaria ma opis defektu
+z oceną ważności; pokrycie funkcji \emph{Must} i \emph{Should} wynosi 100\%.
+
+\subsection{Testalia}
+
+\begin{xltabular}{\linewidth}{@{}P{0.8cm}LP{4.2cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Testalia} & \textbf{Format} \\
+\midrule
+\endhead
+D1 & Raport z testów (niniejszy dokument) & PDF (LaTeX, diagramy TikZ) \\
+D2 & Skrypty testów automatycznych, środowisko testowe (\code{docker-compose.yml}), dane testowe & Kod źródłowy (ZIP) \\
+D3 & Moduł LLM-as-a-Judge: kod, \code{judge\_prompt.txt}, rubryka, schemat i wyniki JSON & Kod źródłowy (ZIP) \\
+D4 & Prezentacja z demonstracją wybranych testów Selenium i fragmentu oceny LLM & Demo na żywo \\
+\bottomrule
+\end{xltabular}

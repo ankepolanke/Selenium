@@ -1,0 +1,31 @@
+[project]
+name = "lubelogger-qa"
+version = "1.0.0"
+description = "Testy funkcjonalne i niefunkcjonalne LubeLogger 1.7.5: Robot Framework, Selenium, Locust, axe-core, LLM-as-a-Judge"
+readme = "README.md"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    # Testy funkcjonalne
+    "robotframework==7.5.1",
+    "robotframework-seleniumlibrary==6.9.0",
+    "robotframework-requests==0.9.7",
+    "selenium==4.54.0",
+    "requests==2.34.2",
+    # Testy niefunkcjonalne
+    "locust==2.48.0",
+    "pytest==9.2.0",
+    "axe-selenium-python==3.0.0",
+    # LLM-as-a-Judge
+    "anthropic==2.17.0",
+    "openai==3.65.0",
+    "google-genai==3.7.0",
+    "jsonschema==4.26.0",
+    "python-dotenv==1.2.4",
+]
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

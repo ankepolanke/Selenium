@@ -1,0 +1,908 @@
+\section{Przypadki testowe}
+\label{sec:przypadki}
+
+\subsection{Konwencje}
+
+\begin{itemize}
+  \item \textbf{Identyfikatory:} \code{FT-nn} (funkcjonalne), \code{NFT-nn} (niefunkcjonalne); wiersz tabeli danych
+        to \code{Wn}, reguła tablicy decyzyjnej to \code{Rn}.
+  \item \textbf{Etykiety UI} podano dosłownie w języku interfejsu (en-US), w cudzysłowie, np.\ \ui{Add Gas Record}.
+  \item \textbf{D} oznacza bieżącą datę serwera (strefa Europe/Warsaw); \code{D+7} to data za 7 dni.
+  \item \textbf{„Odrzucone”} w walidacji formularza oznacza: modal pozostaje otwarty, badane pole ma klasę CSS
+        \code{is-invalid}, rekord nie zostaje zapisany.
+  \item Przypadki z tabelą danych są \textbf{sterowane danymi} (w Robot Framework: \code{Test Template}); każdy wiersz
+        jest osobnym wykonaniem testu.
+  \item Kwoty i ilości w tabelach UI są porównywane jako \textbf{wartości liczbowe}, niezależnie od symbolu waluty
+        i liczby miejsc po przecinku.
+\end{itemize}
+
+\subsection{Wspólne warunki wstępne}
+
+\begin{itemize}
+  \item \textbf{WW-1 (środowisko):} kontener \code{lubelogger} działa pod \code{http://localhost:8080},
+        \code{GET /health} zwraca \code{"status":"pass"}, uwierzytelnianie wyłączone, przeglądarka Chrome.
+  \item \textbf{WW-2 (ustawienia):} w \ui{Settings} wyłączona opcja obliczeń imperialnych (jednostki km, l, l/100km);
+        w \ui{Visible Tabs} zaznaczone: Dashboard, Service Records, Fuel, Odometer, Reminder, Planner, Notes.
+  \item \textbf{WW-3 (pojazd testowy):} przypadek tworzy własny pojazd przez \code{POST /api/vehicles/add}
+        (rok 2018, Skoda Octavia, unikalny numer rejestracyjny) i usuwa go po zakończeniu
+        (\code{DELETE /api/vehicles/delete?id=<id>}).
+\end{itemize}
+
+Każdy przypadek opisano według szablonu: ID, tytuł, priorytet, technika testowania, typ testu, poziom testu,
+warunki wstępne i dane testowe, kroki z oczekiwanym rezultatem każdego kroku, warunki końcowe, powiązane funkcje.
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Przypadki funkcjonalne}
+
+\subsubsection{FT-01: Dodanie pojazdu z kompletem poprawnych danych}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-01 \\
+Tytuł & Dodanie pojazdu z kompletem poprawnych danych \\
+Priorytet & Wysoki \\
+Technika testowania & Podział na klasy równoważności (klasa poprawna wszystkich pól obowiązkowych); testowanie CRUD (Create) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1; w garażu brak pojazdu \ui{DW FT001}. Dane: Year = 2018, Make = Skoda, Model = Octavia, License Plate = DW FT001 \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz \code{http://localhost:8080/} & Widok \ui{Garage} z kafelkiem dodawania pojazdu \\
+2 & Kliknij kafelek dodawania pojazdu & Otwiera się modal \ui{Add New Vehicle} z pustymi polami Year, Make, Model, License Plate \\
+3 & Wpisz dane testowe & Pola zawierają wpisane wartości; żadne pole nie ma klasy \code{is-invalid} \\
+4 & Kliknij \ui{Add New Vehicle} & Modal zamyka się; w garażu pojawia się kafelek \ui{2018 Skoda Octavia} z numerem \ui{DW FT001} \\
+5 & Kliknij kafelek nowego pojazdu & Widok pojazdu; nagłówek zawiera \ui{2018 Skoda Octavia} i \ui{DW FT001} \\
+6 & Wykonaj \code{GET /api/vehicles} & HTTP 200, dokładnie jeden obiekt z \code{year=2018}, \code{make=Skoda}, \code{model=Octavia}, \code{licensePlate=DW FT001} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & W systemie istnieje dokładnie jeden pojazd \ui{DW FT001}; po teście pojazd zostaje usunięty \\
+Powiązane funkcje & F01, F09 \\
+Podstawa testów & Formularz \ui{Add New Vehicle}, docs: \emph{Adding/Editing/Deleting Vehicles} \\
+Automatyzacja & RF-S (krok 6: RequestsLibrary), \code{FT01\_dodanie\_pojazdu.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-02: Odrzucenie niepoprawnych danych w formularzu pojazdu}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-02 \\
+Tytuł & Odrzucenie niepoprawnych danych w formularzu pojazdu \\
+Priorytet & Średni \\
+Technika testowania & Analiza wartości brzegowych (3-wartościowa dla pola Year wokół granicy 1900/1901); podział na klasy równoważności (klasy niepoprawne pól obowiązkowych i zależności dat) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1. Dane bazowe: Year = 2018, Make = Skoda, Model = Fabia, License Plate = DW FT002; w każdym wierszu zmieniana jest jedna wartość (tabela poniżej) \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{2.9cm}P{2.6cm}LP{3.4cm}@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Zmieniane pole} & \textbf{Wartość} & \textbf{Klasa / wartość brzegowa} & \textbf{Oczekiwany wynik} \\
+\midrule
+\endhead
+W1 & Year & 1899 & wartość brzegowa poniżej granicy & Odrzucone, Year oznaczone \\
+W2 & Year & 1900 & wartość brzegowa (wg podpowiedzi niepoprawna) & Odrzucone, Year oznaczone \\
+W3 & Year & 1901 & najmniejsza wartość poprawna & Zaakceptowane, pojazd dodany \\
+W4 & Make & (puste) & brak marki & Odrzucone, Make oznaczone \\
+W5 & Model & (puste) & brak modelu & Odrzucone, Model oznaczone \\
+W6 & License Plate & (puste) & brak identyfikatora & Odrzucone, License Plate oznaczone \\
+W7 & Purchased / Sold Date & 05/10/2024 / 05/01/2024 & sprzedaż przed zakupem & Odrzucone, oba pola dat oznaczone \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Zapisz liczbę pojazdów z \code{GET /api/vehicles} & Znana liczba początkowa N \\
+2 & W garażu kliknij kafelek dodawania pojazdu & Otwiera się modal \ui{Add New Vehicle} \\
+3 & Wypełnij formularz danymi bazowymi, a badane pole wartością z wiersza (dla W7 rozwiń sekcję dat zakupu i sprzedaży) & Pola zawierają wpisane wartości \\
+4 & Kliknij \ui{Add New Vehicle} & Wiersze „Odrzucone”: modal pozostaje otwarty, badane pole ma klasę \code{is-invalid}. W3: modal zamyka się, w garażu pojawia się \ui{1901 Skoda Fabia} \\
+5 & Ponownie wykonaj \code{GET /api/vehicles} & Wiersze „Odrzucone”: liczba pojazdów = N; W3: N + 1 \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & W systemie nie istnieje pojazd z niepoprawnymi danymi; pojazd z W3 usunięty po teście \\
+Powiązane funkcje & F01 \\
+Podstawa testów & Podpowiedź pola Year \ui{Year(must be after 1900)} (WT-01), pola obowiązkowe formularza \\
+Automatyzacja & RF-S, \code{Test Template} (7 wierszy), \code{FT02\_walidacja\_pojazdu.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-03: Edycja i usunięcie pojazdu}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-03 \\
+Tytuł & Edycja i usunięcie pojazdu \\
+Priorytet & Średni \\
+Technika testowania & Testowanie CRUD (Update, Delete) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-3 z numerem \ui{DW FT003} (2018 Skoda Octavia). Dane edycji: Year = 2019, Model = Octavia Combi \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz widok pojazdu \ui{DW FT003} & Nagłówek zawiera \ui{2018 Skoda Octavia} \\
+2 & Kliknij ikonę edycji pojazdu & Modal \ui{Edit Vehicle} z aktualnymi danymi (2018, Skoda, Octavia, DW FT003) \\
+3 & Zmień Year na 2019 i Model na \ui{Octavia Combi}, kliknij przycisk zapisu & Modal zamyka się; nagłówek zawiera \ui{2019 Skoda Octavia Combi} \\
+4 & Odśwież stronę & Zmiany utrwalone: nagłówek nadal zawiera \ui{2019 Skoda Octavia Combi} \\
+5 & Otwórz ponownie \ui{Edit Vehicle} i kliknij \ui{Delete Vehicle} & Okno dialogowe z prośbą o potwierdzenie usunięcia \\
+6 & Potwierdź usunięcie & Przekierowanie do \ui{Garage}; kafelek \ui{DW FT003} niewidoczny \\
+7 & Wykonaj \code{GET /api/vehicles} & Odpowiedź nie zawiera pojazdu z \code{licensePlate=DW FT003} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd \ui{DW FT003} nie istnieje w systemie \\
+Powiązane funkcje & F01, F09 \\
+Podstawa testów & Modal \ui{Edit Vehicle}, docs: \emph{Adding/Editing/Deleting Vehicles} \\
+Automatyzacja & RF-S, \code{FT03\_edycja\_usuniecie\_pojazdu.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-04: Dodanie tankowania i walidacja danych tankowania}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-04 \\
+Tytuł & Dodanie tankowania i walidacja danych tankowania \\
+Priorytet & Wysoki \\
+Technika testowania & Analiza wartości brzegowych (2-wartościowa: ilość paliwa 0 / 0.01; przebieg $-1$ / 0); podział na klasy równoważności (brak kosztu) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT004}; pojazd bez tankowań. Dane bazowe: Date = D, Odometer = 10000, Fuel Consumption = 45.5, Cost = 275.30, \ui{Is Filled To Full} zaznaczone \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{3.0cm}P{2.2cm}LP{3.6cm}@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Zmieniane pole} & \textbf{Wartość} & \textbf{Klasa / wartość brzegowa} & \textbf{Oczekiwany wynik} \\
+\midrule
+\endhead
+W1 & Fuel Consumption & 0 & wartość brzegowa niepoprawna & Odrzucone, pole oznaczone \\
+W2 & Fuel Consumption & 0.01 & wartość brzegowa poprawna & Zaakceptowane \\
+W3 & Odometer & $-1$ & wartość brzegowa niepoprawna & Odrzucone, pole oznaczone \\
+W4 & Cost & (puste) & brak kosztu & Odrzucone, pole oznaczone \\
+W5 & (brak zmian) & dane bazowe & klasa poprawna & Zaakceptowane: przebieg 10000, ilość 45.5, koszt 275.3 \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz widok pojazdu i zakładkę \ui{Fuel} & Przycisk \ui{Add Gas Record} i licznik \ui{\# of Gas Records: 0} \\
+2 & Kliknij \ui{Add Gas Record} & Modal \ui{Add New Gas Record}; pole Date zawiera bieżącą datę \\
+3 & Wypełnij formularz danymi bazowymi, a badane pole wartością z wiersza & Pola zawierają wpisane wartości \\
+4 & Kliknij przycisk zapisu & Wiersze „Odrzucone”: modal otwarty, pole ma klasę \code{is-invalid}. „Zaakceptowane”: modal zamyka się, w tabeli nowy wiersz \\
+5 & Odczytaj licznik \ui{\# of Gas Records} & „Odrzucone”: bez zmian; „Zaakceptowane”: większy o 1 \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & W rejestrze tankowań istnieją wyłącznie rekordy z poprawnymi danymi; pojazd usunięty po teście \\
+Powiązane funkcje & F02 \\
+Podstawa testów & Formularz \ui{Add New Gas Record} (WT-02) \\
+Automatyzacja & RF-S, \code{Test Template} (5 wierszy), \code{FT04\_tankowanie\_walidacja.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-05: Obliczanie zużycia paliwa dla tankowań pełnych, częściowych i pominiętych}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-05 \\
+Tytuł & Obliczanie zużycia paliwa dla sekwencji tankowań pełnych, częściowych i pominiętych \\
+Priorytet & Wysoki \\
+Technika testowania & Testowanie w oparciu o tablicę decyzyjną \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2 (jednostki metryczne), WW-3 z numerem \ui{DW FT005}; rekordy R1--R5 wprowadzone chronologicznie (przygotowanie danych przez REST API) \\
+\bottomrule
+\end{xltabular}
+
+\begin{table}[H]
+\centering\small
+\caption{FT-05: zredukowana tablica decyzyjna.}
+\begin{tabularx}{\linewidth}{@{}Lcccc@{}}
+\toprule
+\textbf{Warunki / akcje} & \textbf{Reguła 1} & \textbf{Reguła 2} & \textbf{Reguła 3} & \textbf{Reguła 4} \\
+\midrule
+C1: pierwszy rekord pojazdu & T & N & N & N \\
+C2: \ui{Is Filled To Full} & -- & N & T & -- \\
+C3: \ui{Missed Fuel Up} & -- & N & N & T \\
+\midrule
+A1: zużycie wyświetlane jako \ui{-{}-{}-} & X & X & & X \\
+A2: paliwo i dystans akumulowane do następnego pełnego tankowania & & X & & \\
+A3: zużycie = $100 \cdot \Sigma\,\text{paliwa} / \Sigma\,\text{dystansu}$ od ostatniego pełnego & & & X & \\
+A4: akumulacja wyzerowana & & & X & X \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{@{}P{0.85cm}P{1.8cm}P{1.8cm}P{0.9cm}P{1.1cm}C{0.75cm}C{1.25cm}C{1.3cm}L@{}}
+\toprule
+\textbf{Rek.} & \textbf{Date} & \textbf{Odometer [km]} & \textbf{Fuel [l]} & \textbf{Cost} & \textbf{Full} & \textbf{Missed} & \textbf{Reguła} & \textbf{Oczekiwane zużycie [l/100km]} \\
+\midrule
+\endhead
+R1 & 11/01/2026 & 10000 & 40 & 240.00 & T & N & 1 & \code{-{}-{}-} \\
+R2 & 11/08/2026 & 10300 & 20 & 120.00 & N & N & 2 & \code{-{}-{}-} \\
+R3 & 11/15/2026 & 10600 & 25 & 150.00 & T & N & 3 & 7.50 ($= 100 \cdot 45 / 600$) \\
+R4 & 11/22/2026 & 11000 & 30 & 180.00 & T & T & 4 & \code{-{}-{}-} \\
+R5 & 11/29/2026 & 11400 & 28 & 168.00 & T & N & 3 & 7.00 ($= 100 \cdot 28 / 400$) \\
+\bottomrule
+\end{xltabular}
+}
+
+Średnia (uwzględniane R2, R3, R5; pominięte: początkowy R1 i pominięty R4):
+$100 \cdot (20 + 25 + 28) / (300 + 300 + 400) = \mathbf{7.30}$~l/100km.
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz widok pojazdu i zakładkę \ui{Fuel} & 5 rekordów; licznik \ui{\# of Gas Records: 5} \\
+2 & Odczytaj kolumnę \ui{Fuel Economy(l/100km)} dla R1--R5 & Kolejno: \code{-{}-{}-}, \code{-{}-{}-}, 7.50, \code{-{}-{}-}, 7.00 \\
+3 & Odczytaj etykietę \ui{Average Fuel Economy} & Wartość 7.30 \\
+4 & Odczytaj \ui{Total Distance} i \ui{Total Fuel Consumed} & 1400 km; 143.00 \\
+5 & Przejdź do zakładki \ui{Dashboard} & Średnie zużycie 7.30 l/100km; ostatni odczyt licznika 11400 \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Dane tankowań niezmienione (test tylko odczytuje wyniki); pojazd usunięty po teście \\
+Powiązane funkcje & F02, F08, F10 \\
+Podstawa testów & docs: \emph{Fuel Records} (WT-03) \\
+Automatyzacja & RF-S (przygotowanie danych: RF-R), \code{FT05\_zuzycie\_paliwa.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-06: Klasyfikacja pilności przypomnienia według przebiegu}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-06 \\
+Tytuł & Klasyfikacja pilności przypomnienia według przebiegu (wartości brzegowe) \\
+Priorytet & Wysoki \\
+Technika testowania & Analiza wartości brzegowych (2-wartościowa, granice 0, 50 i 100 km do terminu) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT006}; rekord licznika 10600 km (bieżący przebieg); brak innych przypomnień; progi domyślne (Very Urgent 50, Urgent 100) \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{2.4cm}LP{3.2cm}P{3.0cm}@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Description} & \textbf{Future Odometer Reading} & \textbf{Dystans do terminu [km]} & \textbf{Oczekiwana pilność} \\
+\midrule
+\endhead
+W1 & BVA-ODO-1 & 10599 & $-1$ & Past Due \\
+W2 & BVA-ODO-2 & 10600 & 0 & Very Urgent \\
+W3 & BVA-ODO-3 & 10649 & 49 & Very Urgent \\
+W4 & BVA-ODO-4 & 10650 & 50 & Urgent \\
+W5 & BVA-ODO-5 & 10699 & 99 & Urgent \\
+W6 & BVA-ODO-6 & 10700 & 100 & Not Urgent \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz zakładkę \ui{Reminders} & Lista pusta, widoczny przycisk \ui{Add Reminder} \\
+2 & Kliknij \ui{Add Reminder} & Modal \ui{Add New Reminder} \\
+3 & Wpisz Description z wiersza, wybierz metrykę Odometer, wpisz \ui{Future Odometer Reading}, zapisz & Modal zamyka się; przypomnienie na liście \\
+4 & Odczytaj odznakę w kolumnie \ui{Urgency} & Tekst zgodny z kolumną „Oczekiwana pilność” \\
+5 & (po wszystkich wierszach) Odczytaj liczniki nad tabelą & \ui{Past Due: 1}, \ui{Very Urgent: 2}, \ui{Urgent: 2}, \ui{Not Urgent: 1} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd ma 6 przypomnień o znanej pilności; pojazd usunięty po teście \\
+Powiązane funkcje & F03, F06 \\
+Podstawa testów & docs: \emph{Reminders}, progi domyślne (WT-04) \\
+Automatyzacja & RF-S, \code{Test Template} (6 wierszy) oraz testy kroków 1 i 5, \code{FT06\_pilnosc\_przebieg.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-07: Klasyfikacja pilności przypomnienia według daty}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-07 \\
+Tytuł & Klasyfikacja pilności przypomnienia według daty (wartości brzegowe) \\
+Priorytet & Wysoki \\
+Technika testowania & Analiza wartości brzegowych (2-wartościowa, granice 0, 7 i 30 dni do terminu) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT007}; strefa czasowa kontenera zgodna z hostem; przypomnienia z metryką Date tworzone przez REST API (przedmiotem testu jest klasyfikacja, nie kontrolka daty) \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{2.4cm}LP{3.2cm}P{3.0cm}@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Description} & \textbf{Future Date} & \textbf{Dni do terminu} & \textbf{Oczekiwana pilność} \\
+\midrule
+\endhead
+W1 & BVA-DATE-1 & D$-1$ & $-1$ & Past Due \\
+W2 & BVA-DATE-2 & D & 0 & Very Urgent \\
+W3 & BVA-DATE-3 & D+6 & 6 & Very Urgent \\
+W4 & BVA-DATE-4 & D+7 & 7 & Urgent \\
+W5 & BVA-DATE-5 & D+29 & 29 & Urgent \\
+W6 & BVA-DATE-6 & D+30 & 30 & Not Urgent \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Utwórz przypomnienie z wiersza (\code{POST /api/vehicle/reminders/add}, metric = Date) & \code{success: true}, komunikat \ui{Reminder Record Added} \\
+2 & Otwórz widok pojazdu i zakładkę \ui{Reminders} & Przypomnienie z wiersza widoczne na liście \\
+3 & Odczytaj odznakę w kolumnie \ui{Urgency} & Tekst zgodny z kolumną „Oczekiwana pilność” \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd ma przypomnienia o znanej pilności; pojazd usunięty po teście \\
+Powiązane funkcje & F03 \\
+Podstawa testów & docs: \emph{Reminders} (WT-05), interpretacja progów z rozdz.~\ref{sec:analiza} \\
+Automatyzacja & RF-S (przygotowanie danych: RF-R), \code{Test Template} (6 wierszy), \code{FT07\_pilnosc\_data.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-08: Pilność przypomnienia \ui{Whichever comes first}}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-08 \\
+Tytuł & Pilność przypomnienia \ui{Whichever comes first} (data i przebieg) \\
+Priorytet & Wysoki \\
+Technika testowania & Testowanie w oparciu o tablicę decyzyjną (pilność wg daty × pilność wg przebiegu) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT008}; bieżący przebieg 10600 km; daty z dala od granic ($\pm 3$, 15, 60 dni), aby wynik nie zależał od pory dnia \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.3cm}P{1.6cm}P{2.3cm}P{1.8cm}LP{2.4cm}@{}}
+\toprule
+\textbf{Reguła} & \textbf{Future Date} & \textbf{Pilność wg daty} & \textbf{Future Odometer} & \textbf{Pilność wg przebiegu} & \textbf{Oczekiwana pilność} \\
+\midrule
+\endhead
+R1 & D+60 & Not Urgent & 10620 & Very Urgent & Very Urgent \\
+R2 & D+15 & Urgent & 11600 & Not Urgent & Urgent \\
+R3 & D+60 & Not Urgent & 10590 & Past Due & Past Due \\
+R4 & D$-3$ & Past Due & 11600 & Not Urgent & Past Due \\
+R5 & D+3 & Very Urgent & 10670 & Urgent & Very Urgent \\
+R6 & D+60 & Not Urgent & 11600 & Not Urgent & Not Urgent \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Utwórz przypomnienie reguły (metric = Both, Future Date i Future Odometer z tabeli) & \code{success: true} \\
+2 & Otwórz zakładkę \ui{Reminders} pojazdu & Przypomnienie reguły widoczne na liście \\
+3 & Odczytaj odznakę \ui{Urgency} & Tekst zgodny z kolumną „Oczekiwana pilność” (bardziej krytyczna z dwóch ocen) \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd usunięty po teście \\
+Powiązane funkcje & F03, F06 \\
+Podstawa testów & docs: \emph{Reminders}, „whichever comes first” (WT-06) \\
+Automatyzacja & RF-S (przygotowanie danych: RF-R), \code{Test Template} (6 reguł z 16 kombinacji), \code{FT08\_pilnosc\_data\_przebieg.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-09: Odnowienie przypomnienia cyklicznego po wykonaniu serwisu}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-09 \\
+Tytuł & Odnowienie przypomnienia cyklicznego po wykonaniu serwisu \\
+Priorytet & Wysoki \\
+Technika testowania & Testowanie oparte na przypadkach użycia (UC: „Wykonanie zaplanowanej wymiany oleju”, scenariusz główny) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie akceptacyjne (symulowany test akceptacyjny przez użytkownika) \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT009}; rekord licznika 19980 km; przypomnienie \ui{Wymiana oleju}: metryka Odometer, termin 20000 km, \ui{Is Recurring} zaznaczone, interwał 10000 km, \ui{Fixed Intervals} odznaczone (utworzone przez UI, bo REST API nie obsługuje przypomnień cyklicznych) \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz zakładkę \ui{Reminders} & \ui{Wymiana oleju} ma pilność \ui{Very Urgent} (20 km do terminu) \\
+2 & Otwórz zakładkę \ui{Service Records}, kliknij \ui{Add Service Record} & Modal \ui{Add New Service Record} \\
+3 & Wpisz Date = D, Odometer = 19990; kliknij \ui{Select Reminder} i wybierz \ui{Wymiana oleju} & Pole Description wypełnione tekstem \ui{Wymiana oleju} \\
+4 & Wpisz Cost = 350.00 i zapisz & Modal zamyka się; rekord: przebieg 19990, opis \ui{Wymiana oleju}, koszt 350 \\
+5 & Otwórz zakładkę \ui{Reminders} & Nowy termin 29990 km (19990 + 10000), pilność \ui{Not Urgent} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd ma rekord serwisowy z przebiegiem 19990 km i przypomnienie przesunięte na 29990 km; pojazd usunięty po teście \\
+Powiązane funkcje & F03, F04, F06 \\
+Podstawa testów & docs: \emph{Reminders} (przypomnienia cykliczne), docs: \emph{Service Records} (WT-07) \\
+Automatyzacja & RF-S, \code{FT09\_odnowienie\_przypomnienia.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-10: Cykl życia zadania w plannerze z konwersją na rekord serwisowy}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-10 \\
+Tytuł & Cykl życia zadania w plannerze z konwersją na rekord serwisowy \\
+Priorytet & Średni \\
+Technika testowania & Testowanie przejść pomiędzy stanami (wszystkie poprawne przejścia oraz jedno przejście z niespełnionym warunkiem) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT010}; planner pusty. Dane: Description = \ui{Wymiana klocków hamulcowych}, Type = Service, Priority = Normal, Cost = 420.00, przebieg przy ukończeniu 12500. Model stanów: Planned → Doing → Testing → Done (Done jest stanem końcowym, przejście wymaga podania przebiegu) \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Zakładka \ui{Planner}: \ui{Add Plan Record}, wypełnij dane, \ui{Current Stage} = Planned, zapisz & Karta w kolumnie \ui{Planned} \\
+2 & Menu kontekstowe karty: \ui{Move To} → \ui{Doing} & Karta w kolumnie \ui{Doing} \\
+3 & Menu kontekstowe karty: \ui{Move To} → \ui{Testing} & Karta w kolumnie \ui{Testing} \\
+4 & Menu kontekstowe karty: \ui{Move To} → \ui{Done} & Okno \ui{Mark Task as Done?} z polem przebiegu \\
+5 & Pozostaw przebieg pusty i potwierdź & Komunikat \ui{Please enter an odometer reading}; karta pozostaje w \ui{Testing} \\
+6 & Wpisz 12500 i potwierdź & Karta w kolumnie \ui{Done}, atrybut \code{draggable="false"} (brak przejścia wstecz) \\
+7 & Otwórz zakładkę \ui{Service Records} & Nowy rekord: Date = D, Odometer = 12500, opis \ui{Wymiana klocków hamulcowych}, koszt 420 \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Zadanie w stanie Done, istnieje odpowiadający mu rekord serwisowy; pojazd usunięty po teście \\
+Powiązane funkcje & F07, F04 \\
+Podstawa testów & UI plannera, okno \ui{Mark Task as Done?}, docs: \emph{Planner} (WT-08) \\
+Automatyzacja & RF-S (zmiana stanu przez menu kontekstowe \ui{Move To}), \code{FT10\_planner\_cykl\_zycia.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-11: Wyszukiwanie globalne rekordów ze znakami narodowymi i specjalnymi}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-11 \\
+Tytuł & Wyszukiwanie globalne rekordów ze znakami narodowymi i specjalnymi \\
+Priorytet & Niski \\
+Technika testowania & Zgadywanie błędów (atak usterek). Lista potencjalnych defektów: kodowanie polskich znaków, wielkość liter, znaki specjalne HTML/JSON (\code{\&}, \code{"}), dopasowanie do nazw pól zamiast do danych użytkownika \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT011}. Notatki: N1 \ui{Wymiana opon zimowych -- Dębica}, treść \ui{Opony Dębica Frigo 205/55 R16}; N2 \ui{Myjnia \& woskowanie}, treść \ui{Program "Premium"} \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{2.6cm}LP{3.6cm}@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Zapytanie} & \textbf{Hipoteza błędu} & \textbf{Oczekiwany wynik} \\
+\midrule
+\endhead
+W1 & \code{dębica} & kodowanie znaków diakrytycznych & 1 wynik: N1 \\
+W2 & \code{DĘBICA} & wielkość liter z diakrytykami & 1 wynik: N1 \\
+W3 & \code{\& wosk} & znak specjalny \code{\&} & 1 wynik: N2 \\
+W4 & \code{description} & dopasowanie do nazw pól rekordu & 0 wyników \\
+W5 & \code{xyz-brak} & brak dopasowania & 0 wyników \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Zakładka \ui{Notes}: dodaj notatki N1 i N2 przez \ui{Add Note} & Obie notatki na liście; tekst wyświetlany dosłownie \\
+2 & Kliknij \ui{Search} w nawigacji pojazdu & Okno wyszukiwania z polem zapytania \\
+3 & Wpisz zapytanie z wiersza i uruchom wyszukiwanie (bez \ui{case sensitive}) & Liczba i treść wyników zgodne z kolumną „Oczekiwany wynik” \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Notatki N1 i N2 pozostają do końca zestawu; pojazd usunięty po teście \\
+Powiązane funkcje & F12, F15 \\
+Podstawa testów & Funkcja \ui{Search} w widoku pojazdu; wyrocznia: uzasadnione oczekiwanie, że wyszukiwanie dotyczy treści rekordów \\
+Automatyzacja & RF-S, \code{Test Template} (5 wierszy) oraz test kroku 1, \code{FT11\_wyszukiwanie\_globalne.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-12: Włączenie uwierzytelniania i utworzenie konta root}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-12 \\
+Tytuł & Włączenie uwierzytelniania i utworzenie konta root \\
+Priorytet & Wysoki \\
+Technika testowania & Podział na klasy równoważności (hasła niezgodne, brak nazwy użytkownika, dane poprawne) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & Instancja \code{lubelogger-auth} (\code{http://localhost:8081}) z wyłączonym uwierzytelnianiem. Dane: Username = admin, Password = Test1234!, błędne potwierdzenie = Test1234? \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz \ui{Settings}, sekcję administracyjną & Przełącznik \ui{Enable Authentication} wyłączony \\
+2 & Włącz \ui{Enable Authentication} & Okno \ui{Setup Credentials} z polami Username, Password, Confirm Password \\
+3 & Wpisz admin / Test1234! / Test1234? i kliknij \ui{Setup} & Komunikat \ui{Passwords must match}; okno otwarte \\
+4 & Wyczyść Username, wpisz zgodne hasła, kliknij \ui{Setup} & Komunikat \ui{Please enter username and password}; okno otwarte \\
+5 & Wpisz admin / Test1234! / Test1234! i kliknij \ui{Setup} & Przekierowanie na \code{/Login} z polami \ui{Username} i \ui{Password} \\
+6 & Otwórz \code{http://localhost:8081/} & Przekierowanie na \code{/Login/Index} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Uwierzytelnianie włączone z kontem root admin / Test1234!; sprzątanie: wyłączenie uwierzytelniania albo odtworzenie kontenera \code{lubelogger-auth} \\
+Powiązane funkcje & F05, F10 \\
+Podstawa testów & docs: \emph{Authentication} (WT-09), okno \ui{Setup Credentials} \\
+Automatyzacja & RF-S, \code{FT12\_wlaczenie\_uwierzytelniania.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-13: Logowanie (tablica decyzyjna) i wylogowanie}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-13 \\
+Tytuł & Logowanie (tablica decyzyjna) i wylogowanie \\
+Priorytet & Wysoki \\
+Technika testowania & Testowanie w oparciu o tablicę decyzyjną (login × hasło); testowanie przejść pomiędzy stanami (wylogowany ↔ zalogowany) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & Instancja \code{lubelogger-auth} z włączonym uwierzytelnianiem i kontem root admin / Test1234! (przygotowanie w \code{Suite Setup}, niezależne od FT-12); użytkownik wylogowany \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.3cm}P{3.6cm}P{3.6cm}L@{}}
+\toprule
+\textbf{Reguła} & \textbf{Username} & \textbf{Password} & \textbf{Oczekiwana akcja} \\
+\midrule
+\endhead
+R1 & admin (poprawny) & Test1234! (poprawne) & Zalogowanie, przekierowanie do \ui{Garage} \\
+R2 & nieznany (niepoprawny) & Test1234! (poprawne) & Brak logowania, \ui{Invalid Login Credentials} \\
+R3 & admin (poprawny) & wrong-pass (niepoprawne) & Brak logowania, \ui{Invalid Login Credentials} \\
+R4 & nieznany (niepoprawny) & wrong-pass (niepoprawne) & Brak logowania, \ui{Invalid Login Credentials} \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz \code{http://localhost:8081/Login} & Pola \ui{Username}, \ui{Password} i przycisk \ui{Login} \\
+2 & Wpisz dane z reguły i kliknij \ui{Login} & Akcja zgodna z kolumną „Oczekiwana akcja” \\
+3 & (po R1) Otwórz menu użytkownika i kliknij \ui{Logout} & Przekierowanie na stronę logowania \\
+4 & (po wylogowaniu) Otwórz \code{http://localhost:8081/\allowbreak Vehicle/\allowbreak Index?vehicleId=1} & Przekierowanie na \code{/Login/Index?\allowbreak redirectURLBase64=...}; widok pojazdu niedostępny \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Użytkownik wylogowany; konto root bez zmian \\
+Powiązane funkcje & F05 \\
+Podstawa testów & docs: \emph{Authentication}, strona \ui{Login} (WT-09) \\
+Automatyzacja & RF-S, \code{Test Template} (4 reguły) i scenariusz wylogowania, \code{FT13\_logowanie\_wylogowanie.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-14: Tankowanie dodane przez REST API jest widoczne w UI}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-14 \\
+Tytuł & Tankowanie dodane przez REST API jest widoczne w UI \\
+Priorytet & Średni \\
+Technika testowania & Podział na klasy równoważności (klasa poprawnego żądania API) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie integracji modułów (API → logika → baza danych → UI) \\
+Warunki wstępne / dane testowe & WW-1, WW-2, WW-3 z numerem \ui{DW FT014}. Żądanie \code{POST /api/vehicle/gasrecords/add?vehicleId=<id>}, JSON: \code{\{"date":"<D-1>", "odometer":"15000", "fuelConsumed":"40", "cost":"260", "isFillToFull":"true", "missedFuelUp":"false", "notes":"Dodano przez API"\}} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Wyślij żądanie POST z danymi testowymi & HTTP 200, \code{success: true}, \ui{Gas Record Added}, \code{additionalData.recordId} > 0 \\
+2 & Wyślij \code{GET /api/vehicle/gasrecords?\allowbreak vehicleId=<id>} & Rekord z \code{odometer=15000}, \code{fuelConsumed=40}, \code{cost=260}, \code{notes="Dodano przez API"} \\
+3 & Otwórz widok pojazdu i zakładkę \ui{Fuel} & Wiersz z datą D$-1$, przebiegiem 15000, ilością 40 i kosztem 260; licznik \ui{\# of Gas Records: 1} \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd ma jeden rekord tankowania utworzony przez API; pojazd usunięty po teście \\
+Powiązane funkcje & F02, F09 \\
+Podstawa testów & Dokumentacja API \code{/api}, docs: \emph{API} \\
+Automatyzacja & RF-R + RF-S, \code{FT14\_tankowanie\_przez\_api.robot} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{FT-15: Walidacja danych wejściowych endpointu przypomnień w REST API}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & FT-15 \\
+Tytuł & Walidacja danych wejściowych endpointu przypomnień w REST API \\
+Priorytet & Średni \\
+Technika testowania & Podział na klasy równoważności (klasy niepoprawne danych wejściowych) \\
+Typ testu & Funkcjonalny, czarnoskrzynkowy \\
+Poziom testu & Testowanie integracji modułów (interfejs REST API) \\
+Warunki wstępne / dane testowe & WW-1, WW-3 z numerem \ui{DW FT015}; pojazd bez przypomnień. Endpoint \code{POST /api/vehicle/reminders/add?vehicleId=<id>} (JSON) \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.25cm}P{5.0cm}P{2.6cm}L@{}}
+\toprule
+\textbf{Wiersz} & \textbf{Dane żądania} & \textbf{Klasa niepoprawna} & \textbf{Oczekiwany komunikat (\code{success: false})} \\
+\midrule
+\endhead
+W1 & \code{vehicleId=0}, poprawne ciało & brak pojazdu & \ui{Must provide a valid vehicle id} \\
+W2 & \code{\{"metric":"Odometer", "dueOdometer":"20000"\}} & brak opisu & \ui{Input object invalid, Description and Metric cannot be empty.} \\
+W3 & \code{\{"description":"Test", "metric":"Monthly", "dueOdometer":"20000"\}} & nieznana metryka & \ui{Input object invalid, values for Metric(Date, Odometer, Both) is invalid.} \\
+W4 & \code{\{"description":"Test", "metric":"Date"\}} & brak daty dla metryki Date & \ui{Input object invalid, DueDate must be valid if Metric is Date} \\
+W5 & \code{\{"description":"Test", "metric":"Odometer", "dueOdometer":"abc"\}} & nienumeryczny przebieg & \ui{Input object invalid, DueOdometer must be valid if Metric is Odometer} \\
+W6 & \code{\{"description":"Test", "metric":"Both", "dueDate":"2027-01-01"\}} & brak przebiegu dla metryki Both & \ui{Input object invalid, DueDate and DueOdometer must be valid if Metric is Both} \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Wyślij żądanie z wiersza & JSON \code{success: false} z komunikatem z kolumny „Oczekiwany komunikat” \\
+2 & Wyślij \code{GET /api/vehicle/reminders?vehicleId=<id>} & Lista przypomnień pojazdu pusta (żadne niepoprawne żądanie nie utworzyło rekordu) \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Pojazd bez przypomnień; pojazd usunięty po teście \\
+Powiązane funkcje & F09, F03 \\
+Podstawa testów & Dokumentacja API \code{/api} (WT-10) \\
+Automatyzacja & RF-R, \code{Test Template} (6 wierszy) oraz test kroku 2, \code{FT15\_walidacja\_api\_przypomnien.robot} \\
+\bottomrule
+\end{xltabular}
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Przypadki niefunkcjonalne}
+
+\subsubsection{NFT-01: Czas ładowania kluczowych widoków UI (Navigation Timing API)}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & NFT-01 \\
+Tytuł & Czas ładowania kluczowych widoków UI (Navigation Timing API) \\
+Priorytet & Średni \\
+Charakterystyka ISO/IEC 25010:2023 & \textbf{Wydajność} (\emph{performance efficiency}) → \textbf{zachowanie w czasie} (\emph{time behaviour}) \\
+Technika testowania & Testowanie oparte na scenariuszu wg profilu operacyjnego (metryki Navigation Timing Level 2) \\
+Typ testu & Niefunkcjonalny (testowanie wydajnościowe) \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2; pojazd \ui{DW NFT01} ze 100 tankowaniami, 50 rekordami serwisowymi i 30 przypomnieniami (przez API); pamięć podręczna przeglądarki czyszczona przed każdym pomiarem; okno 1440×900 \\
+\bottomrule
+\end{xltabular}
+
+\textbf{Kryteria akceptacji} (dla każdego widoku, 10 pomiarów po 1 pomiarze rozgrzewkowym): mediana
+\code{domContentLoadedEventEnd} $\leq 1000$~ms; mediana \code{loadEventEnd} $\leq 2000$~ms; 90.~percentyl
+\code{loadEventEnd} $\leq 3000$~ms; czas od kliknięcia zakładki \ui{Fuel} do wyświetlenia tabeli: mediana
+$\leq 1000$~ms. Rejestrowany jest także TTFB (\code{responseStart} $-$ \code{requestStart}). Kryteria przyjęto jako
+założenie projektowe na podstawie progów czasu reakcji Nielsena (1~s: ciągłość działania, 10~s: utrzymanie uwagi),
+ponieważ podstawa testów nie zawiera wymagań wydajnościowych.
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Pomiar rozgrzewkowy widoku \ui{Garage}, wynik odrzucony & Strona załadowana bez błędów \\
+2 & 10 pomiarów widoku \ui{Garage} & Mediana DCL $\leq 1000$~ms, mediana load $\leq 2000$~ms, p90 load $\leq 3000$~ms \\
+3 & 10 pomiarów widoku pojazdu \ui{DW NFT01} & Kryteria jak w kroku 2 \\
+4 & 10 pomiarów widoku \ui{Settings} & Kryteria jak w kroku 2 \\
+5 & 10 pomiarów czasu od kliknięcia \ui{Fuel} do wyświetlenia tabeli 100 tankowań & Mediana $\leq 1000$~ms \\
+6 & Zapisz wyniki (CSV, JSON) & Plik kompletny dla wszystkich widoków \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Wyniki pomiarów zapisane w katalogu wyników; dane testowe usunięte \\
+Powiązane funkcje & F01, F02, F08 \\
+Automatyzacja & Python + Selenium (\code{performance.getEntriesByType('navigation')}), \code{nft01\_navigation\_timing.py} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{NFT-02: Wydajność REST API pod obciążeniem}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & NFT-02 \\
+Tytuł & Wydajność REST API pod obciążeniem \\
+Priorytet & Średni \\
+Charakterystyka ISO/IEC 25010:2023 & \textbf{Wydajność} → \textbf{zachowanie w czasie} i \textbf{pojemność} (\emph{capacity}); obserwowane \textbf{wykorzystanie zasobów} (\emph{resource utilization}) \\
+Technika testowania & Testowanie obciążeniowe wg profilu operacyjnego \\
+Typ testu & Niefunkcjonalny (testowanie wydajnościowe) \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1 (wyłącznie lokalna instancja); pojazd \ui{DW NFT02} ze 100 tankowaniami i 30 przypomnieniami; Locust bez interfejsu (\code{-{}-headless}). Profil: 25 użytkowników wirtualnych, przyrost 5/s, 3~min, czas namysłu 0,5--1,5~s; mieszanka: 60\% \code{GET gasrecords}, 25\% \code{GET reminders}, 10\% \code{GET vehicles}, 5\% \code{POST gasrecords/add} \\
+\bottomrule
+\end{xltabular}
+
+\textbf{Kryteria akceptacji:} p95 czasu odpowiedzi $\leq 500$~ms i p99 $\leq 1000$~ms dla każdego endpointu;
+odsetek błędów (HTTP $\geq 400$ lub \code{success: false}) $\leq 1\%$; przepustowość $\geq 15$ żądań/s;
+CPU kontenera $\leq 80\%$, pamięć $\leq 512$~MB.
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Sprawdź \code{GET /health} i przygotuj dane & \code{"status":"pass"}; dane utworzone \\
+2 & Uruchom Locust z profilem obciążenia; równolegle rejestruj \code{docker stats} co 5~s & Test trwa 3~min bez przerwania \\
+3 & Odczytaj statystyki Locust (CSV) & p95 $\leq 500$~ms i p99 $\leq 1000$~ms dla każdego endpointu \\
+4 & Odczytaj odsetek błędów i przepustowość & Błędy $\leq 1\%$, przepustowość $\geq 15$ żądań/s \\
+5 & Odczytaj maksymalne CPU i pamięć kontenera & CPU $\leq 80\%$, pamięć $\leq 512$~MB \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Raport HTML i pliki CSV Locust zapisane; rekordy utworzone przez POST usunięte razem z pojazdem \\
+Powiązane funkcje & F02, F03, F09 \\
+Automatyzacja & Python (Locust) + \code{docker stats}, \code{nft02\_load\_test.py}, \code{nft02\_locustfile.py} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{NFT-03: Kontrola dostępu do API i widoków po włączeniu uwierzytelniania}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & NFT-03 \\
+Tytuł & Kontrola dostępu do API i widoków po włączeniu uwierzytelniania \\
+Priorytet & Wysoki \\
+Charakterystyka ISO/IEC 25010:2023 & \textbf{Zabezpieczenia} (\emph{security}) → \textbf{poufność} (\emph{confidentiality}) i \textbf{autentyczność} (\emph{authenticity}) \\
+Technika testowania & Testowanie w oparciu o tablicę decyzyjną (rodzaj poświadczeń × kanał dostępu) \\
+Typ testu & Niefunkcjonalny (testowanie zabezpieczeń) \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & Instancja \code{lubelogger-auth} z włączonym uwierzytelnianiem, konto root admin / Test1234!, co najmniej jeden pojazd (znane id) \\
+\bottomrule
+\end{xltabular}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.3cm}P{1.1cm}P{3.0cm}P{4.4cm}L@{}}
+\toprule
+\textbf{Reguła} & \textbf{Kanał} & \textbf{Poświadczenia} & \textbf{Żądanie} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+R1 & API & brak & \code{GET /api/vehicles} & HTTP 401, \code{WWW-Authenticate: Basic}, brak danych pojazdów \\
+R2 & API & Basic, błędne hasło & \code{GET /api/vehicles} & HTTP 401, brak danych pojazdów \\
+R3 & API & Basic, poprawne & \code{GET /api/vehicles} & HTTP 200, JSON z listą pojazdów \\
+R4 & UI & brak sesji & \code{GET /} & HTTP 302 na \code{/Login/Index} \\
+R5 & UI & brak sesji & \code{GET /Vehicle/Index?\allowbreak vehicleId=<id>} & HTTP 302 na \code{/Login/Index?\allowbreak redirectURLBase64=...} \\
+R6 & UI & sesja po \code{POST /Login/Login} & \code{GET /Vehicle/Index?\allowbreak vehicleId=<id>} & HTTP 200, strona pojazdu \\
+\bottomrule
+\end{xltabular}
+}
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Wyślij żądania R1--R3 bez śledzenia przekierowań & Kody i treści zgodne z tabelą \\
+2 & Wyślij żądania R4--R5 bez ciasteczek sesji, bez śledzenia przekierowań & Kody 302 i nagłówki \code{Location} zgodne z tabelą \\
+3 & Zaloguj się (\code{POST /Login/Login}) i wyślij R6 z otrzymanym ciasteczkiem & HTTP 200, treść zawiera dane pojazdu \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Konfiguracja uwierzytelniania bez zmian; sesja testowa wylogowana \\
+Powiązane funkcje & F05, F09 \\
+Automatyzacja & Python (\code{requests}, \code{pytest}), \code{test\_nft03\_access\_control.py} \\
+\bottomrule
+\end{xltabular}
+
+\subsubsection{NFT-04: Dostępność kluczowych widoków według WCAG 2.1 (poziomy A i AA)}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+ID & NFT-04 \\
+Tytuł & Dostępność kluczowych widoków według WCAG 2.1 (poziomy A i AA) \\
+Priorytet & Średni \\
+Charakterystyka ISO/IEC 25010:2023 & \textbf{Zdolność interakcji} (\emph{interaction capability}) → \textbf{inkluzywność} (\emph{inclusivity}) \\
+Technika testowania & Testowanie w oparciu o listę kontrolną (reguły axe-core z tagami \code{wcag2a}, \code{wcag2aa}, \code{wcag21a}, \code{wcag21aa}) \\
+Typ testu & Niefunkcjonalny (testowanie dostępności) \\
+Poziom testu & Testowanie systemowe \\
+Warunki wstępne / dane testowe & WW-1, WW-2; pojazd \ui{DW NFT04} z 5 tankowaniami; instancja \code{lubelogger-auth} dla widoku logowania \\
+\bottomrule
+\end{xltabular}
+
+\textbf{Kryterium akceptacji:} brak naruszeń o wpływie (\emph{impact}) \code{critical} i \code{serious} w każdym widoku;
+naruszenia \code{moderate} i \code{minor} są rejestrowane jako obserwacje.
+
+\begin{xltabular}{\linewidth}{@{}C{0.6cm}LL@{}}
+\toprule
+\textbf{Nr} & \textbf{Krok} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+1 & Otwórz stronę logowania (\code{lubelogger-auth}), wstrzyknij axe-core i uruchom analizę & 0 naruszeń \code{critical} i \code{serious} \\
+2 & Otwórz widok \ui{Garage} i uruchom analizę & 0 naruszeń \code{critical} i \code{serious} \\
+3 & Otwórz modal \ui{Add New Vehicle}, analiza ograniczona do modala & 0 naruszeń \code{critical} i \code{serious} \\
+4 & Otwórz zakładkę \ui{Fuel} pojazdu i uruchom analizę & 0 naruszeń \code{critical} i \code{serious} \\
+5 & Zapisz raport JSON (reguła, wpływ, liczba węzłów, kryterium WCAG) & Raport kompletny dla 4 widoków \\
+\bottomrule
+\end{xltabular}
+
+\begin{xltabular}{\linewidth}{@{}>{\bfseries}P{4.0cm}L@{}}
+\toprule
+Warunki końcowe & Raport dostępności zapisany w katalogu wyników; dane testowe usunięte \\
+Powiązane funkcje & F01, F02, F05 \\
+Automatyzacja & Python + Selenium + axe-core 4.10.2, \code{nft04\_accessibility.py} \\
+\bottomrule
+\end{xltabular}

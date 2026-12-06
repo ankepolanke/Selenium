@@ -1,0 +1,305 @@
+\section{Wyniki wykonania testów automatycznych}
+\label{sec:wyniki}
+
+\subsection{Przebiegi testów}
+
+Zestaw testów automatycznych wykonano trzykrotnie. Przebieg 1 wykonano poleceniem \code{run.py all} na
+uruchomionych wcześniej kontenerach; baza nie zawierała pojazdów, bo każdy zestaw usuwa utworzone przez siebie dane.
+Przed przebiegami 2 i 3 skrypt \code{run.py} wykonał reset środowiska (\code{docker compose down -v},
+\code{docker compose up -d}, oczekiwanie na \code{/health}; 3,7--3,8~s), więc zaczynały się one od pustej bazy obu
+instancji LubeLoggera. Przebiegi 2 i 3 obejmowały kroki \code{ft} i \code{nft01}--\code{nft04}, bez przechwycenia
+widoków i oceny LLM-as-a-Judge, którą opisano osobno w rozdz.~\ref{sec:llm}.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{3.0cm}LLL@{}}
+\toprule
+& \textbf{Przebieg 1} & \textbf{Przebieg 2} & \textbf{Przebieg 3} \\
+\midrule
+\endhead
+Data i godzina & 5.12.2026, 23:16--23:21 & 6.12.2026, 13:42--13:47 & 6.12.2026, 13:47--13:52 \\
+Katalog wyników & \code{results\_20261205-2316/} & \code{results\_20261206-1342/} & \code{results\_20261206-1347/} \\
+Stan początkowy & kontenery uruchomione wcześniej, brak pojazdów & reset, pusta baza & reset, pusta baza \\
+System & Debian 13, jądro 6.12.94 & Debian 13, jądro 6.12.118 & Debian 13, jądro 6.12.118 \\
+FT-01..FT-15 & 57 wykonań: 51 \pass, 6 \fail & 57 wykonań: 51 \pass, 6 \fail & 57 wykonań: 51 \pass, 6 \fail \\
+NFT-01 / NFT-02 / NFT-03 & \pass{} / \pass{} / \pass & \pass{} / \pass{} / \pass & \pass{} / \pass{} / \pass \\
+NFT-04 & \fail{} (5 naruszeń \code{critical}) & \fail{} (te same naruszenia) & \fail{} (te same naruszenia) \\
+\bottomrule
+\end{xltabular}
+}
+
+We wszystkich przebiegach użyto tych samych wersji narzędzi i przedmiotu testów (rozdz.~\ref{sec:srodowisko}):
+Docker 29.10.1, Docker Compose 5.8.1, obraz \code{hargata/lubelogger:v1.7.5} o tym samym skrócie
+(\code{sha256:cdfd841e\ldots}) oraz Chrome i ChromeDriver 158.0.8127.107. Wersje zapisano w pliku
+\code{environment.json} każdego przebiegu.
+
+\subsection{Podsumowanie wyników}
+
+Statusy wszystkich przypadków testowych są identyczne w trzech przebiegach, dlatego tabela podaje jedną liczbę
+wykonań i wyników oraz czasy z każdego przebiegu (P1--P3).
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{@{}P{1.3cm}LC{1.9cm}C{1.0cm}C{1.0cm}C{1.1cm}C{1.1cm}C{1.1cm}C{1.4cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Przypadek testowy} & \textbf{Wykonania} & \textbf{PASS} & \textbf{FAIL} &
+\multicolumn{3}{c}{\textbf{Czas [s]}} & \textbf{Status} \\
+\cmidrule(lr){6-8}
+& & & & & \textbf{P1} & \textbf{P2} & \textbf{P3} & \\
+\midrule
+\endhead
+FT-01 & Dodanie pojazdu & 1 & 1 & 0 & 2.90 & 3.07 & 3.18 & \pass \\
+FT-02 & Walidacja formularza pojazdu & 7 & 6 & 1 & 14.72 & 16.93 & 17.02 & \fail \\
+FT-03 & Edycja i usunięcie pojazdu & 1 & 1 & 0 & 3.77 & 5.51 & 3.51 & \pass \\
+FT-04 & Tankowanie i walidacja & 5 & 5 & 0 & 10.14 & 12.51 & 12.44 & \pass \\
+FT-05 & Zużycie paliwa & 1 & 1 & 0 & 1.63 & 1.72 & 3.74 & \pass \\
+FT-06 & Pilność wg przebiegu & 8 & 8 & 0 & 10.30 & 10.16 & 10.18 & \pass \\
+FT-07 & Pilność wg daty & 6 & 3 & 3 & 2.52 & 2.56 & 4.74 & \fail \\
+FT-08 & „Co nastąpi wcześniej” & 6 & 6 & 0 & 2.48 & 2.58 & 4.75 & \pass \\
+FT-09 & Odnowienie przypomnienia & 1 & 1 & 0 & 5.28 & 5.16 & 7.19 & \pass \\
+FT-10 & Planner: cykl życia zadania & 1 & 1 & 0 & 4.93 & 6.24 & 6.27 & \pass \\
+FT-11 & Wyszukiwanie globalne & 6 & 4 & 2 & 11.50 & 11.69 & 9.64 & \fail \\
+FT-12 & Włączenie uwierzytelniania & 1 & 1 & 0 & 9.30 & 6.44 & 6.23 & \pass \\
+FT-13 & Logowanie i wylogowanie & 5 & 5 & 0 & 6.81 & 8.53 & 6.78 & \pass \\
+FT-14 & Tankowanie przez API w UI & 1 & 1 & 0 & 1.55 & 1.74 & 1.74 & \pass \\
+FT-15 & Walidacja API przypomnień & 7 & 7 & 0 & 0.09 & 0.09 & 0.08 & \pass \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Razem FT (Robot Framework)}} & \textbf{57} & \textbf{51} & \textbf{6} & \textbf{87.9} & \textbf{95.0} & \textbf{97.5} & 12/15 \pass \\
+\midrule
+NFT-01 & Czas ładowania widoków UI & 4 pomiary & 4 & 0 & 9.2 & 9.2 & 9.4 & \pass \\
+NFT-02 & Wydajność API pod obciążeniem & 6 kryteriów & 6 & 0 & 181.8 & 181.8 & 182.1 & \pass \\
+NFT-03 & Kontrola dostępu & 6 & 6 & 0 & 0.5 & 0.6 & 0.6 & \pass \\
+NFT-04 & Dostępność WCAG 2.1 AA & 4 widoki & 0 & 4 & 2.7 & 2.9 & 4.8 & \fail \\
+\bottomrule
+\end{xltabular}
+}
+
+\noindent{\footnotesize Czas FT to czas zestawu z pliku \code{output.xml}; czasy NFT to czasy kroków \code{run.py}.}
+
+\subsection{Czasy wykonania}
+
+\begin{table}[H]
+\centering\small
+\caption{Czasy kroków przebiegu i kody wyjścia procesów, takie same we wszystkich przebiegach (kod wyjścia Robot
+Framework to liczba niezaliczonych testów).}
+\label{tab:czasy}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+\textbf{Krok} & \textbf{P1 [s]} & \textbf{P2 [s]} & \textbf{P3 [s]} & \textbf{Kod wyjścia} \\
+\midrule
+FT-01..FT-15 (Robot Framework) & 88.4 & 95.4 & 97.9 & 6 \\
+NFT-01 Navigation Timing & 9.2 & 9.2 & 9.4 & 0 \\
+NFT-02 Locust (profil 3 min) & 181.8 & 181.8 & 182.1 & 0 \\
+NFT-03 pytest & 0.5 & 0.6 & 0.6 & 0 \\
+NFT-04 axe-core & 2.7 & 2.9 & 4.8 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Przebieg testów trwa około 5~minut, z czego 3~minuty zajmuje profil obciążenia NFT-02. Najdłuższe zestawy funkcjonalne to FT-02 (14,7--17,0~s, 7 wykonań z otwieraniem
+modala), FT-04 (10,1--12,5~s), FT-11 (9,6--11,7~s) i FT-06 (10,2--10,3~s). Zestawy, które przygotowują dane przez API
+i sprawdzają w UI tylko wynik (FT-05, FT-07, FT-08, FT-14), trwają 1,6--4,8~s.
+
+\subsection{Testy funkcjonalne: niezaliczone wykonania}
+
+Komunikaty awarii są identyczne we wszystkich trzech przebiegach:
+
+\begin{xltabular}{\linewidth}{@{}P{2.6cm}LP{3.6cm}@{}}
+\toprule
+\textbf{Wykonanie} & \textbf{Komunikat Robot Framework (rzeczywisty rezultat)} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\endhead
+FT-02 W2 (Year 1900) & \ui{Modal 'addVehicleModal' został zamknięty: formularz zaakceptował dane, które powinny zostać odrzucone.} & Odrzucenie, pole Year oznaczone \\
+FT-07 W2 (D) & \ui{Przypomnienie 'BVA-DATE-2': pilność 'Past Due', oczekiwano 'Very Urgent'.} & Very Urgent \\
+FT-07 W4 (D+7) & \ui{Przypomnienie 'BVA-DATE-4': pilność 'Very Urgent', oczekiwano 'Urgent'.} & Urgent \\
+FT-07 W6 (D+30) & \ui{Przypomnienie 'BVA-DATE-6': pilność 'Urgent', oczekiwano 'Not Urgent'.} & Not Urgent \\
+FT-11 W3 (\code{\& wosk}) & \ui{Zapytanie '\& wosk': wyniki [], oczekiwano ['Myjnia \& woskowanie'].} & 1 wynik: N2 \\
+FT-11 W4 (\code{description}) & \ui{Zapytanie 'description': wyniki ['Wymiana opon zimowych -- Dębica', 'Myjnia \& woskowanie'], oczekiwano [].} & 0 wyników \\
+\bottomrule
+\end{xltabular}
+
+Wartości po drugiej stronie każdej granicy (FT-07 W1, W3, W5; FT-02 W1, W3) zostały zaliczone, co zawęża
+lokalizację defektów do porównań na samych granicach.
+
+SeleniumLibrary wykonuje zrzut ekranu automatycznie tylko przy awarii własnego słowa kluczowego, jak w FT-02 W2
+(rys.~\ref{fig:ft02}). Asercje FT-07 i FT-11 porównują odczytany tekst słowami kluczowymi biblioteki BuiltIn, dlatego
+zrzuty dla tych przypadków (rys.~\ref{fig:ft07} i~\ref{fig:ft11}) wykonano po przebiegu 3 osobnym skryptem
+Robot Framework, który przygotowuje te same dane testowe tymi samymi słowami kluczowymi co zestawy FT-07 i FT-11
+i kończy się poleceniem \code{Capture Element Screenshot}.
+
+\begin{figure}[H]
+\centering
+\zrzut[width=0.85\linewidth]{rysunki/ft02_w2_rok_1900.png}{FT-02 W2: garaż z pojazdem 1900 Skoda Fabia}
+\caption{FT-02 W2: formularz przyjął rok 1900 mimo podpowiedzi \ui{must be after 1900}; widoczny kafelek
+\ui{1900 Skoda Fabia DW FT002} i komunikat \ui{Vehicle Added} (zrzut SeleniumLibrary z chwili awarii, przebieg 3,
+\code{results\_20261206-1347/\allowbreak robot/\allowbreak selenium-screenshot-1.png}).}
+\label{fig:ft02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\zrzut[width=0.85\linewidth]{rysunki/ft07_odznaki_pilnosci.png}{FT-07: zakładka Reminders z odznakami pilności BVA-DATE-1..6}
+\caption{FT-07: zakładka \ui{Reminders} z przypomnieniami BVA-DATE-1..6 (6.12.2026). Przypomnienie z terminem na dziś
+(12/06/2026) ma status \ui{Past Due} zamiast \ui{Very Urgent}, termin D+7 (12/13/2026) ma \ui{Very Urgent} zamiast
+\ui{Urgent}, a termin D+30 (01/05/2027) \ui{Urgent} zamiast \ui{Not Urgent} (DEF-02).}
+\label{fig:ft07}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\zrzut[width=0.7\linewidth]{rysunki/ft11_wyniki_wyszukiwania.png}{FT-11 W3/W4: okno Search z wynikami zapytań}
+\caption{FT-11 W3 (u góry) i W4 (u dołu): okno \ui{Search} z wyłączonymi opcjami \ui{Incremental Search}
+i \ui{Case Sensitive}. Zapytanie \code{\& wosk} zwraca \ui{No Data Found}, choć istnieje notatka
+\ui{Myjnia \& woskowanie}, a zapytanie \code{description} zwraca obie notatki pojazdu, choć żadna nie zawiera tego
+słowa (DEF-03).}
+\label{fig:ft11}
+\end{figure}
+
+\subsection{Testy niefunkcjonalne}
+
+\paragraph{NFT-01: czas ładowania widoków.} 10 pomiarów na widok po 1 pomiarze rozgrzewkowym, wartości w ms.
+Wszystkie kryteria spełnione z dużym zapasem w każdym przebiegu: mediana \code{load} nie przekracza 80~ms przy
+progu 2000~ms, a mediana TTFB wynosi 0,7--1,2~ms.
+
+\begin{table}[H]
+\centering\small
+\caption{NFT-01: mediany z przebiegów P1 / P2 / P3 [ms]; p90 \code{load}: największa wartość z trzech przebiegów.}
+\label{tab:nft01}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llllc@{}}
+\toprule
+\textbf{Widok} & \textbf{DOMContentLoaded} & \textbf{load} & \textbf{p90 load} & \textbf{Kryteria} \\
+\midrule
+Garaż (\code{/Home}) & 57.2 / 55.1 / 54.6 & 64.6 / 62.5 / 62.3 & 71.1 & \pass \\
+Pojazd \ui{DW NFT01} & 69.3 / 69.2 / 70.1 & 78.6 / 79.2 / 78.4 & 84.5 & \pass \\
+Settings & 55.2 / 55.7 / 55.6 & 61.8 / 64.7 / 69.2 & 77.6 & \pass \\
+\midrule
+\multicolumn{2}{@{}l}{Zakładka \ui{Fuel}: kliknięcie → tabela 100 wierszy} & 24.4 / 24.9 / 25.0 & 31.1 & \pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{NFT-02: wydajność API pod obciążeniem.} 25 użytkowników wirtualnych, 3~min, równolegle próbki
+\code{docker stats} co 5~s (37 w każdym przebiegu). Wszystkie kryteria spełnione w każdym przebiegu, bez błędów.
+
+\begin{table}[H]
+\centering\small
+\caption{NFT-02, przebieg 3 (6.12.2026, 13:49:08--13:52:09); czasy w ms.}
+\label{tab:nft02}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Żądania} & \textbf{Mediana} & \textbf{p95} & \textbf{p99} & \textbf{Maks.} & \textbf{Żądania/s} \\
+\midrule
+\code{GET /api/vehicle/gasrecords} & 2658 & 3 & 5 & 7 & 42.9 & 14.79 \\
+\code{GET /api/vehicle/reminders} & 1082 & 3 & 4 & 6 & 19.7 & 6.02 \\
+\code{GET /api/vehicles} & 453 & 1 & 1 & 3 & 10.2 & 2.52 \\
+\code{POST /api/vehicle/gasrecords/add} & 237 & 8 & 12 & 41 & 42.7 & 1.32 \\
+\midrule
+\textbf{Razem} & \textbf{4430} & \textbf{3} & \textbf{6} & \textbf{11} & \textbf{42.9} & \textbf{24.65} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{NFT-02: kryteria w trzech przebiegach (P1: 23:17:53--23:20:54, P2: 13:44:05--13:47:06,
+P3: 13:49:08--13:52:09).}
+\label{tab:nft02k}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Kryterium} & \textbf{Próg} & \textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{Wynik} \\
+\midrule
+p95 najwolniejszego endpointu & $\leq 500$ ms & 10 ms & 29 ms & 12 ms & \pass \\
+p99 najwolniejszego endpointu & $\leq 1000$ ms & 11 ms & 33 ms & 41 ms & \pass \\
+Odsetek błędów (błędy/żądania) & $\leq 1\%$ & 0/4444 & 0/4402 & 0/4430 & \pass \\
+Przepustowość [żądania/s] & $\geq 15$ & 24.72 & 24.48 & 24.65 & \pass \\
+CPU kontenera (maks.) & $\leq 80\%$ & 9.52\% & 8.90\% & 10.28\% & \pass \\
+Pamięć kontenera (maks.) & $\leq 512$ MB & 155.3 MB & 166.1 MB & 148.5 MB & \pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Najwolniejszym endpointem we wszystkich przebiegach był \code{POST /api/vehicle/gasrecords/add} (zapis do bazy);
+jego p99 (11--41~ms) jest wciąż o ponad rząd wielkości niższy od progu.
+
+\paragraph{NFT-03: kontrola dostępu.} Wszystkie reguły R1--R6 tablicy decyzyjnej zaliczone w każdym przebiegu
+(6/6 testów pytest, 0,27--0,31~s): API bez poświadczeń i z błędnym hasłem zwraca 401 z
+\code{WWW-Authenticate: Basic}, poprawne Basic Auth zwraca listę pojazdów, a widoki bez sesji przekierowują (302)
+na \code{/Login/Index}, także z parametrem \code{redirectURLBase64} dla widoku pojazdu.
+
+\paragraph{NFT-04: dostępność WCAG 2.1 A/AA.} axe-core 4.10.2 wykrył w każdym z 4 widoków naruszenia o wpływie
+\code{critical}; wynik jest identyczny we wszystkich trzech przebiegach:
+
+\begin{table}[H]
+\centering\small
+\caption{NFT-04: naruszenia blokujące (wszystkie \code{critical}).}
+\label{tab:nft04}
+\begin{tabular}{@{}llcll@{}}
+\toprule
+\textbf{Widok} & \textbf{Reguła axe} & \textbf{Węzły} & \textbf{WCAG} & \textbf{Element} \\
+\midrule
+Logowanie & \code{button-name} & 1 & 4.1.2 & przycisk pokazywania hasła (\code{.btn-sm}) \\
+Logowanie & \code{image-alt} & 1 & 1.1.1 & logo \\
+Garaż & \code{image-alt} & 3 & 1.1.1 & logo, \code{noimage.png}, \code{addnew\_vehicle.png} \\
+Add New Vehicle & \code{label} & 1 & 4.1.2 & pole tagów (\code{input[list="tagList"]}) \\
+Zakładka Fuel & \code{image-alt} & 1 & 1.1.1 & logo powrotu do garażu (\code{returnToGarage()}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lista defektów i obserwacji}
+\label{sec:defekty}
+
+Przyczyny defektów DEF-01--DEF-03 potwierdzono w kodzie źródłowym LubeLoggera 1.7.5 (analiza po wykonaniu testów,
+jako uzupełnienie raportu o defekcie). Ważność: wpływ na użytkownika; priorytet: pilność naprawy.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.3cm}P{2.0cm}LP{1.55cm}P{1.65cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Przypadek} & \textbf{Opis i przyczyna} & \textbf{Ważność} & \textbf{Priorytet} \\
+\midrule
+\endhead
+DEF-01 & FT-02 W2 & Formularz pojazdu przyjmuje rok 1900, choć podpowiedź pola brzmi \ui{must be after 1900}.
+Walidacja w \code{shared.js} sprawdza \code{parseInt(year) < 1900}, więc granica jest włączona. Niezgodność walidacji
+z komunikatem dla użytkownika (albo podpowiedź, albo warunek wymaga poprawy). & niska & niski \\
+DEF-02 & FT-07 W2, W4, W6 & Pilność przypomnień wg daty jest przesunięta o jeden dzień na każdej granicy: przypomnienie
+na dziś ma status \ui{Past Due} zamiast \ui{Very Urgent}, na D+7 \ui{Very Urgent} zamiast \ui{Urgent}, na D+30
+\ui{Urgent} zamiast \ui{Not Urgent}. \code{ReminderHelper.cs} porównuje termin (północ danego dnia) z bieżącą
+chwilą \code{DateTime.Now}, więc liczba dni do terminu jest ułamkowa i mniejsza od różnicy dat kalendarzowych.
+Dotyczy ryzyka R1: użytkownik dostaje alarm „po terminie” w dniu terminu. & wysoka & wysoki \\
+DEF-03 & FT-11 W3, W4 & Wyszukiwanie globalne serializuje cały rekord do JSON, zamienia na małe litery i sprawdza
+\code{Contains}. Znak \code{\&} jest w JSON kodowany jako \code{\textbackslash u0026}, więc zapytanie \code{\& wosk}
+nie znajduje notatki, a nazwy pól rekordu (np. \code{description}) pasują do każdego rekordu (wyniki fałszywie
+dodatnie). & średnia & niski \\
+DEF-04 & NFT-04 & Naruszenia WCAG 2.1 poziomu A: obrazy bez \code{alt} (1.1.1) w 3 widokach, przycisk pokazywania hasła
+bez dostępnej nazwy i pole tagów bez etykiety (4.1.2). Bariera dla użytkowników czytników ekranu (ryzyko R6);
+potwierdzone niezależnie przez LLM-as-a-Judge (rozdz.~\ref{sec:llm}). & średnia & średni \\
+DOC-01 & przegląd podstawy testów & Dokumentacja \emph{Reminders} opisuje progi tylko porównaniami „fewer than”
+i „more than”; wartości równe progom nie należą do żadnej klasy (defekt w podstawie testów). & niska & niski \\
+DOC-02 & przegląd podstawy testów & Podpowiedź \ui{Year(must be after 1900)} jest niejednoznaczna względem
+faktycznej walidacji (zob. DEF-01). & niska & niski \\
+\bottomrule
+\end{xltabular}
+}
+
+\paragraph{Obserwacje dotyczące testaliów i środowiska testowego.}
+\begin{itemize}
+  \item \textbf{OBS-01 (testalia, naprawione).} W przebiegu 1 słowo kluczowe przygotowujące okno wyszukiwania FT-11
+        sprawdzało stan pól wyboru asercją w \code{Run Keyword And Return Status}; nieudana asercja SeleniumLibrary
+        wykonuje zrzut ekranu, więc powstało 8 zbędnych zrzutów. Słowo kluczowe w \code{SearchDialog.resource}
+        odczytuje teraz stan pól bez asercji; w przebiegach 2 i 3 powstał tylko zrzut dokumentujący awarię FT-02 W2.
+        Statusy testów nie zmieniły się.
+  \item \textbf{OBS-02 (środowisko).} Rozmiar okna przeglądarki ustawiany przez WebDriver (1440×900) nie jest
+        respektowany przez menedżer okien środowiska graficznego stacji, więc obszar strony jest mniejszy (np.
+        1416×675 przy ocenie LLM-as-a-Judge). Nie wpływa to na wyniki FT ani NFT; moduł LLM-as-a-Judge przekazuje
+        modelowi faktyczny rozmiar obszaru strony z \code{meta.json} (rozdz.~\ref{sec:llm}).
+\end{itemize}
+
+\subsection{Powtarzalność wyników}
+
+Statusy wszystkich 57 wykonań FT i 19 przypadków testowych są identyczne w trzech przebiegach (te same 6 niezaliczonych
+wykonań z tymi samymi komunikatami), podobnie naruszenia NFT-04 i wynik NFT-03. Czasy zestawów FT różnią się między
+przebiegami o najwyżej 3,1~s (FT-12), a czas całego zestawu FT wynosi 87,9--97,5~s. Mediany \code{load} w NFT-01
+różnią się o 0,8--7,4~ms, a w NFT-02 przepustowość wynosi 24,48--24,72 żądania/s, p95 wszystkich żądań 6--7~ms,
+maksymalne zużycie CPU 8,90--10,28\% i pamięci 148,5--166,1~MB. Wyniki są powtarzalne, a niezaliczenia
+deterministyczne, co potwierdza, że wynikają z defektów przedmiotu testów, a nie z niestabilności testów.

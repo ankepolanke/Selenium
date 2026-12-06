@@ -1,0 +1,20 @@
+# Jednolite końce linii (LF) niezależnie od systemu
+* text=auto eol=lf
+
+# Skrypty i pliki źródłowe
+*.py      text eol=lf
+*.robot   text eol=lf
+*.resource text eol=lf
+*.tex     text eol=lf
+*.json    text eol=lf
+*.yml     text eol=lf
+*.toml    text eol=lf
+*.md      text eol=lf
+*.txt     text eol=lf
+
+# Pliki binarne
+*.png     binary
+*.jpg     binary
+*.pdf     binary
+*.zip     binary
+poetry.lock text eol=lf -diff linguist-generated

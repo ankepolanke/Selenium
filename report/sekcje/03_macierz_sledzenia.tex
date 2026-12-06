@@ -1,0 +1,87 @@
+\section{Macierz śledzenia}
+\label{sec:macierz}
+
+\subsection{Zestawienie przypadków testowych}
+
+Priorytet: W = Wysoki, Ś = Średni, N = Niski. Narzędzie: RF-S = Robot Framework + SeleniumLibrary,
+RF-R = Robot Framework + RequestsLibrary, Py = Python. Wynik pochodzi z przebiegu opisanego w rozdz.~\ref{sec:wyniki}.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}P{1.2cm}LC{0.8cm}P{2.6cm}P{2.0cm}P{2.25cm}P{1.75cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Tytuł (skrót)} & \textbf{Prio} & \textbf{Technika} & \textbf{Poziom} & \textbf{Typ} & \textbf{Narzędzie} \\
+\midrule
+\endhead
+FT-01 & Dodanie pojazdu & W & EP, CRUD & systemowy & funkcjonalny & RF-S \\
+FT-02 & Walidacja formularza pojazdu & Ś & BVA, EP & systemowy & funkcjonalny & RF-S \\
+FT-03 & Edycja i usunięcie pojazdu & Ś & CRUD & systemowy & funkcjonalny & RF-S \\
+FT-04 & Tankowanie i walidacja ilości & W & BVA, EP & systemowy & funkcjonalny & RF-S \\
+FT-05 & Obliczanie zużycia paliwa & W & tablica decyzyjna & systemowy & funkcjonalny & RF-S \\
+FT-06 & Pilność wg przebiegu & W & BVA & systemowy & funkcjonalny & RF-S \\
+FT-07 & Pilność wg daty & W & BVA & systemowy & funkcjonalny & RF-S \\
+FT-08 & „Co nastąpi wcześniej” & W & tablica decyzyjna & systemowy & funkcjonalny & RF-S \\
+FT-09 & Odnowienie przypomnienia po serwisie & W & przypadki użycia & akceptacyjny & funkcjonalny & RF-S \\
+FT-10 & Cykl życia zadania w plannerze & Ś & przejścia stanów & systemowy & funkcjonalny & RF-S \\
+FT-11 & Wyszukiwanie, znaki specjalne & N & zgadywanie błędów & systemowy & funkcjonalny & RF-S \\
+FT-12 & Włączenie uwierzytelniania & W & EP & systemowy & funkcjonalny & RF-S \\
+FT-13 & Logowanie i wylogowanie & W & tablica decyzyjna, przejścia stanów & systemowy & funkcjonalny & RF-S \\
+FT-14 & Tankowanie przez API widoczne w UI & Ś & EP & integracji modułów & funkcjonalny & RF-R + RF-S \\
+FT-15 & Walidacja danych w API przypomnień & Ś & EP & integracji modułów & funkcjonalny & RF-R \\
+NFT-01 & Czas ładowania widoków UI & Ś & scenariusz wg profilu operacyjnego & systemowy & wydajność & Py + Selenium \\
+NFT-02 & Wydajność API pod obciążeniem & Ś & testowanie obciążeniowe & systemowy & wydajność & Py (Locust) \\
+NFT-03 & Kontrola dostępu do API i UI & W & tablica decyzyjna & systemowy & zabezpieczenia & Py (pytest) \\
+NFT-04 & Dostępność WCAG 2.1 AA & Ś & lista kontrolna & systemowy & zdolność interakcji & Py + axe-core \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Macierz przypadki testowe × funkcje}
+
+Legenda: ● = przypadek pokrywa funkcję.
+
+{\small
+\setlength{\tabcolsep}{3pt}
+\begin{xltabular}{\linewidth}{@{}P{1.8cm}C{0.8cm}*{15}{>{\centering\arraybackslash}X}@{}}
+\toprule
+\textbf{ID} & \textbf{Prio} & F01 & F02 & F03 & F04 & F05 & F06 & F07 & F08 & F09 & F10 & F11 & F12 & F13 & F14 & F15 \\
+\midrule
+\endhead
+FT-01  & W & ● &   &   &   &   &   &   &   & ● &   &   &   &   &   &   \\
+FT-02  & Ś & ● &   &   &   &   &   &   &   &   &   &   &   &   &   &   \\
+FT-03  & Ś & ● &   &   &   &   &   &   &   & ● &   &   &   &   &   &   \\
+FT-04  & W &   & ● &   &   &   &   &   &   &   &   &   &   &   &   &   \\
+FT-05  & W &   & ● &   &   &   &   &   & ● &   & ● &   &   &   &   &   \\
+FT-06  & W &   &   & ● &   &   & ● &   &   &   &   &   &   &   &   &   \\
+FT-07  & W &   &   & ● &   &   &   &   &   &   &   &   &   &   &   &   \\
+FT-08  & W &   &   & ● &   &   & ● &   &   &   &   &   &   &   &   &   \\
+FT-09  & W &   &   & ● & ● &   & ● &   &   &   &   &   &   &   &   &   \\
+FT-10  & Ś &   &   &   & ● &   &   & ● &   &   &   &   &   &   &   &   \\
+FT-11  & N &   &   &   &   &   &   &   &   &   &   &   & ● &   &   & ● \\
+FT-12  & W &   &   &   &   & ● &   &   &   &   & ● &   &   &   &   &   \\
+FT-13  & W &   &   &   &   & ● &   &   &   &   &   &   &   &   &   &   \\
+FT-14  & Ś &   & ● &   &   &   &   &   &   & ● &   &   &   &   &   &   \\
+FT-15  & Ś &   &   & ● &   &   &   &   &   & ● &   &   &   &   &   &   \\
+NFT-01 & Ś & ● & ● &   &   &   &   &   & ● &   &   &   &   &   &   &   \\
+NFT-02 & Ś &   & ● & ● &   &   &   &   &   & ● &   &   &   &   &   &   \\
+NFT-03 & W &   &   &   &   & ● &   &   &   & ● &   &   &   &   &   &   \\
+NFT-04 & Ś & ● & ● &   &   & ● &   &   &   &   &   &   &   &   &   &   \\
+\midrule
+\textbf{MoSCoW} & & M & M & M & M & M & S & S & S & S & S & C & C & C & C & C \\
+\textbf{Liczba} & & 5 & 6 & 6 & 2 & 4 & 3 & 1 & 2 & 6 & 2 & 0 & 1 & 0 & 0 & 1 \\
+\bottomrule
+\end{xltabular}
+}
+
+\subsection{Pokrycie}
+
+\begin{itemize}
+  \item \textbf{Pokrycie funkcji:} Must 5/5 (100\%), Should 5/5 (100\%), Could 2/5 (40\%), łącznie 12/15 (80\%).
+        Funkcje F11, F13 i F14 świadomie pozostawiono bez dedykowanych przypadków zgodnie ze strategią opartą na ryzyku
+        (najniższy priorytet i poziom ryzyka); proponuje się objąć je sesją testowania eksploracyjnego w kolejnej iteracji.
+  \item \textbf{Pokrycie ryzyk:} każde ryzyko R1--R9 ma co najmniej jeden przypadek łagodzący (tabela w rozdz.~\ref{sec:ryzyko}).
+  \item \textbf{Pokrycie warunków testowych:} WT-01--WT-10 pokrywają odpowiednio FT-02, FT-04, FT-05, FT-06, FT-07,
+        FT-08, FT-09, FT-10, FT-12/FT-13/NFT-03 i FT-15.
+  \item \textbf{Rozkład:} 15 przypadków funkcjonalnych (13 w UI z użyciem Selenium, 1 hybrydowy API + UI, 1 tylko API)
+        oraz 4 niefunkcjonalne (2 × wydajność, 1 × zabezpieczenia, 1 × zdolność interakcji).
+        Priorytety: 10 × Wysoki, 8 × Średni, 1 × Niski.
+\end{itemize}

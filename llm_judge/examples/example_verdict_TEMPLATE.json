@@ -1,0 +1,158 @@
+{
+  "_note": "SZABLON, NIE WYNIK. Pokazuje strukturę pliku results/judge/runs/<znacznik>/<widok>/<dostawca>_<model>/verdict_runN.json, który powstaje po uruchomieniu: python llm_judge/judge.py. Wszystkie wartości [WSTAW_...] zastępuje rzeczywisty werdykt modelu. Pole 'verdict' jest walidowane schematem llm_judge/schema/verdict.schema.json (w prawdziwym pliku 'score' i 'severity' są liczbami całkowitymi, a pola '_note' nie ma).",
+  "repeat": "[WSTAW_NUMER_POWTORZENIA]",
+  "attempt": "[WSTAW_NUMER_PROBY]",
+  "elapsed_s": "[WSTAW_CZAS_ODPOWIEDZI_S]",
+  "metadata": {
+    "provider": "[WSTAW_DOSTAWCE: anthropic | openai | gemini]",
+    "requested_model": "[WSTAW_ZADANY_MODEL]",
+    "served_model": "[WSTAW_MODEL_KTORY_ODPOWIEDZIAL]",
+    "fallback_switches": "[WSTAW_LISTE_PRZELACZEN_LUB_PUSTA_LISTE (tylko anthropic)]",
+    "stop_reason": "[WSTAW_STOP_REASON]",
+    "effort": "[WSTAW_EFFORT (tylko anthropic)]",
+    "request_id": "[WSTAW_ID_ZADANIA]",
+    "input_tokens": "[WSTAW_LICZBE_TOKENOW_WEJSCIA]",
+    "output_tokens": "[WSTAW_LICZBE_TOKENOW_WYJSCIA]"
+  },
+  "verdict": {
+    "task_status": "[WSTAW_STATUS: Zadanie udane | Zadanie nie udane]",
+    "view_id": "[WSTAW_ID_WIDOKU: login | garage | add_vehicle_modal | fuel_tab]",
+    "dimensions": [
+      {
+        "id": "D1_visibility_of_status",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D2_match_real_world",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D3_consistency_standards",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D4_error_prevention_recovery",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D5_recognition_minimalist_design",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D6_wcag_perceivable",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      },
+      {
+        "id": "D7_wcag_operable_understandable",
+        "evidence": [
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_1]",
+          "[WSTAW_DOWOD_Z_ZRZUTU_LUB_DOM_2]"
+        ],
+        "issues": [
+          {
+            "description": "[WSTAW_OPIS_PROBLEMU]",
+            "severity": "[WSTAW_WAGE_0-4]",
+            "location": "[WSTAW_ELEMENT_WIDOKU]",
+            "reference": "[WSTAW_HEURYSTYKE_LUB_KRYTERIUM_WCAG]"
+          }
+        ],
+        "justification": "[WSTAW_UZASADNIENIE_ODWOLUJACE_SIE_DO_KOTWIC_SKALI]",
+        "score": "[WSTAW_OCENE_0-5]",
+        "recommendation": "[WSTAW_REKOMENDACJE]"
+      }
+    ],
+    "strengths": [
+      "[WSTAW_MOCNA_STRONE_1]",
+      "[WSTAW_MOCNA_STRONE_2]"
+    ],
+    "top_issues": [
+      "[WSTAW_NAJWAZNIEJSZY_PROBLEM_1]",
+      "[WSTAW_NAJWAZNIEJSZY_PROBLEM_2]"
+    ],
+    "overall_comment": "[WSTAW_KOMENTARZ_OGOLNY]"
+  }
+}

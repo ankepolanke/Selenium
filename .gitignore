@@ -1,0 +1,47 @@
+# Środowiska wirtualne i pliki pośrednie Pythona
+.venv/
+venv/
+vevn/
+venv]/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Sekrety: klucze API trzymaj tylko w .env (wzór bez kluczy: .env.example)
+.env
+.env.*
+!.env.example
+
+# Artefakty przebiegów testów (tworzy je run.py, katalog: --output-dir)
+results/
+results_*/
+nohup.out
+*.log
+geckodriver.log
+
+# Raport LaTeX: pliki pośrednie kompilacji i paczki do Overleaf
+report/**/*.aux
+report/**/*.fdb_latexmk
+report/**/*.fls
+report/**/*.lof
+report/**/*.lot
+report/**/*.out
+report/**/*.synctex.gz
+report/**/*.toc
+report_overleaf*.zip
+
+# Kopia paczki z Etapu 3 (punkt odniesienia, nie część repozytorium)
+lubelogger-qa-etap3/
+
+# Edytory i system
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,48 @@
+name: lubelogger-qa
+
+services:
+  # Instancja główna: uwierzytelnianie wyłączone (FT-01..FT-11, FT-14, FT-15, NFT-01, NFT-02, NFT-04)
+  lubelogger:
+    image: hargata/lubelogger:v1.7.5
+    container_name: lubelogger
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Warsaw
+    ports:
+      - "8080:8080"
+    volumes:
+      - ll_data:/App/data
+      - ll_keys:/root/.aspnet/DataProtection-Keys
+
+  # Instancja do testów uwierzytelniania i kontroli dostępu (FT-12, FT-13, NFT-03, widok logowania w NFT-04)
+  lubelogger-auth:
+    image: hargata/lubelogger:v1.7.5
+    container_name: lubelogger-auth
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Warsaw
+    ports:
+      - "8081:8080"
+    volumes:
+      - ll_auth_data:/App/data
+      - ll_auth_keys:/root/.aspnet/DataProtection-Keys
+
+  # Profil "grid": przeglądarka w kontenerze widzi aplikację jako http://lubelogger:8080 i http://lubelogger-auth:8080
+  # (LL_BASE_URL / LL_AUTH_BASE_URL), a skrypty na hoście nadal używają localhost. noVNC: http://localhost:7900
+  selenium:
+    image: selenium/standalone-chrome:latest
+    container_name: selenium
+    profiles: ["grid"]
+    shm_size: "2gb"
+    environment:
+      TZ: Europe/Warsaw
+      SE_NODE_MAX_SESSIONS: "2"
+    ports:
+      - "4444:4444"
+      - "7900:7900"
+
+volumes:
+  ll_data:
+  ll_keys:
+  ll_auth_data:
+  ll_auth_keys:
